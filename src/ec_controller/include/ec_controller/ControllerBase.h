@@ -13,14 +13,6 @@
 namespace ec
 {
 
-// Coupled joints use host Kp and motor Kd, independent of the configured joint order.
-inline bool isCoupledJoint(const std::string & name)
-{
-  return name == "left_ankle_pitch_joint" || name == "left_ankle_roll_joint" ||
-         name == "right_ankle_pitch_joint" || name == "right_ankle_roll_joint" ||
-         name == "waist_roll_joint" || name == "waist_pitch_joint";
-}
-
 // Lightweight joint data structure
 struct JointState
 {
@@ -71,11 +63,13 @@ protected:
 
   inline rclcpp::Logger logger() const {return get_node()->get_logger();}
 
+  bool isCoupledJoint(const std::string & name) const;
   std::vector<std::string> joint_names_;
 
 private:
   void buildIndexMap();
 
+  std::vector<std::string> coupled_joints_;
   std::vector<JointState> joint_states_;
   std::vector<JointCommand> joint_commands_;
 

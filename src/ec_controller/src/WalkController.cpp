@@ -130,7 +130,7 @@ public:
     }
 
     radio_sub_ = node->create_subscription<ec_radio::msg::Radio>(
-      "/radio", 10,
+      "radio", 10,
       [this](const ec_radio::msg::Radio::SharedPtr msg) {
         radio_vx_.store(msg->vx);
         radio_vy_.store(msg->vy);

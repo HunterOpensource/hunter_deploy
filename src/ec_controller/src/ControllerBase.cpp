@@ -22,6 +22,12 @@ controller_interface::CallbackReturn ControllerBase::on_configure(
   node->declare_parameter<std::vector<std::string>>("joints", std::vector<std::string>{});
   joint_names_ = node->get_parameter("joints").as_string_array();
 
+  coupled_joints_ = node->declare_parameter<std::vector<std::string>>("coupled_joints", {
+    "left_ankle_pitch_joint", "left_ankle_roll_joint",
+    "right_ankle_pitch_joint", "right_ankle_roll_joint",
+    "waist_roll_joint", "waist_pitch_joint",
+  });
+
   const size_t n = joint_names_.size();
 
   // Pre-allocate buffers
@@ -29,6 +35,11 @@ controller_interface::CallbackReturn ControllerBase::on_configure(
   joint_commands_.resize(n);
 
   return controller_interface::CallbackReturn::SUCCESS;
+}
+
+bool ControllerBase::isCoupledJoint(const std::string & name) const
+{
+  return std::find(coupled_joints_.begin(), coupled_joints_.end(), name) != coupled_joints_.end();
 }
 
 controller_interface::CallbackReturn ControllerBase::on_activate(

@@ -9,7 +9,7 @@ endif()
 # find dependencies
 find_package(ament_cmake REQUIRED)
 
-install(DIRECTORY config meshes urdf
+install(DIRECTORY config robots urdf
   DESTINATION share/${PROJECT_NAME}
 )
 
