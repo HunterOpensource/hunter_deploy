@@ -8,7 +8,7 @@
 
 ### 1. 安装 Encos 驱动和关节 SDK
 
-关节 SDK 和硬件驱动用于编译及运行硬件插件，`emcli` 用于设备检查和调试。将以下三个 amd64 安装包下载到同一个目录。 [仓库 Releases](https://github.com/HunterOpensource/hunter130_deploy/releases)
+关节 SDK 和硬件驱动用于编译及运行硬件插件，`emcli` 用于设备检查和调试。将以下三个 amd64 安装包下载到同一个目录。 [仓库 Releases](https://github.com/HunterOpensource/hunter_deploy/releases)
 
 | 安装包                         | 版本  | 额外依赖                                                |
 | ------------------------------ | ----- | ------------------------------------------------------- |
