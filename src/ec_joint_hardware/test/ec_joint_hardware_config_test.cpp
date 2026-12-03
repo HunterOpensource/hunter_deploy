@@ -47,7 +47,7 @@ nlohmann::json MinimalConfig(nlohmann::json joint = {
 
 TEST(JointHardwareConfigTest, ParsesNumberedAdapterSelections) {
   const std::unordered_map<std::string, std::string> parameters = {
-      {"adapter_type_1", "Ethercat"}, {"interface_name_1", "enp86s0"},    {"adapter_type_2", "Fake"},
+      {"adapter_type_1", "Ethercat"}, {"interface_name_1", "ethercat_test0"},    {"adapter_type_2", "Fake"},
       {"interface_name_2", "eth0"},   {"unrelated_parameter", "ignored"},
   };
 
@@ -55,7 +55,7 @@ TEST(JointHardwareConfigTest, ParsesNumberedAdapterSelections) {
 
   ASSERT_EQ(selections.size(), 2U);
   EXPECT_EQ(selections.at(1).type, "Ethercat");
-  EXPECT_EQ(selections.at(1).interface_name, "enp86s0");
+  EXPECT_EQ(selections.at(1).interface_name, "ethercat_test0");
   EXPECT_EQ(selections.at(2).type, "Fake");
   EXPECT_EQ(selections.at(2).interface_name, "eth0");
 }
@@ -142,7 +142,7 @@ TEST(JointHardwareConfigTest, ResolvesNumberedAdapterMarkersAndPreservesNumericF
   };
   const ScopedConfigFile config_file(config);
   const AdapterSelections selections = {
-      {1, {"Ethercat", "enp86s0"}},
+      {1, {"Ethercat", "ethercat_test0"}},
       {2, {"Fake", "eth0"}},
   };
 
@@ -150,7 +150,7 @@ TEST(JointHardwareConfigTest, ResolvesNumberedAdapterMarkersAndPreservesNumericF
 
   ASSERT_EQ(loaded.adapters.size(), 2U);
   EXPECT_EQ(loaded.adapters[0].at("type"), "Ethercat");
-  EXPECT_EQ(loaded.adapters[0].at("name"), "enp86s0");
+  EXPECT_EQ(loaded.adapters[0].at("name"), "ethercat_test0");
   EXPECT_EQ(loaded.adapters[1].at("type"), "Fake");
   EXPECT_EQ(loaded.adapters[1].at("name"), "eth0");
   const auto& motor_params = loaded.joints.front().at("config").at("motorParams");
@@ -158,7 +158,7 @@ TEST(JointHardwareConfigTest, ResolvesNumberedAdapterMarkersAndPreservesNumericF
   EXPECT_EQ(motor_params.at("adapterType"), "Fake");
   EXPECT_EQ(motor_params.at("busId"), 65536);
   EXPECT_EQ(motor_params.at("motorId"), 3);
-  EXPECT_EQ(motor_params.at("nested").at("adapterId"), "enp86s0");
+  EXPECT_EQ(motor_params.at("nested").at("adapterId"), "ethercat_test0");
   EXPECT_EQ(loaded.joints.front().at("config").at("description"), "prefix plugin-replace-me-2 suffix");
   EXPECT_EQ(loaded.joints.front().at("config").at("leading_marker"), "plugin-replace-me-2 suffix");
 }

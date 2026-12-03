@@ -5,10 +5,19 @@
 #include "ec_controller/ControllerBase.h"
 
 #include <algorithm>
+#include <cstdlib>
+#include <filesystem>
 #include <unordered_map>
 
 namespace ec
 {
+
+std::string ControllerBase::defaultLogDirectory()
+{
+  const auto * home = std::getenv("HOME");
+  const auto root = home && *home ? std::filesystem::path(home) : std::filesystem::path{};
+  return (root / "log" / "hunter130").string();
+}
 
 controller_interface::CallbackReturn ControllerBase::on_init()
 {

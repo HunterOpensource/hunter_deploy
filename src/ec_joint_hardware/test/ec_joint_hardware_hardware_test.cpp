@@ -507,7 +507,7 @@ TEST(EcJointHardwareHardwareTest, AcceptsMultipleNumberedAdapterSelections) {
   EcJointHardware hardware;
   auto info = MakeHardwareInfo();
   info.hardware_parameters["adapter_type_2"] = "Ethercat";
-  info.hardware_parameters["interface_name_2"] = "enp86s0";
+  info.hardware_parameters["interface_name_2"] = "ethercat_test0";
 
   EXPECT_EQ(hardware.on_init(info), CallbackReturn::SUCCESS);
 }

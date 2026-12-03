@@ -30,7 +30,6 @@ walk_controller:
     policy_path: config/policy/amp.onnx
     # No additional IMU pitch offset.
     imu_pitch_offset_deg: 0.0
-    log_dir: "/home/milkyway/log/hunter130"
 
 amp_model:
   ros__parameters:

@@ -51,12 +51,12 @@ JSON 根对象必须包含 `adapters` 和 `joints` 数组。适配器完整 JSON
 需要 CAN FD 的电机必须在 JSON 中明确写入 `"canfd": true`；仅传旧 xacro/hardware 参数
 已不能开启 CAN FD。本包不自动修改外部 JSON 或机器人描述。
 
-适配器公共 CAN 参数与逐总线覆盖写在 `extend` 中，例如：
+适配器公共 CAN 参数与逐总线覆盖写在 `extend` 中。`name` 使用实际的网卡名。
 
 ```json
 {
   "type": "Ethercat",
-  "name": "enp86s0",
+  "name": "<EtherCAT 接口名>",
   "extend": {
     "bitrate": 1000000,
     "sample_point": 0.75,

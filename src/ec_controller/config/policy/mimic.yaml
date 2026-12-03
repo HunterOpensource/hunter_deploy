@@ -39,7 +39,6 @@ mimic_controller:
     preparation_duration: 3.0
     return_duration: 3.0
     start_position_tolerance: 0.35
-    log_dir: /home/milkyway/log/hunter130
 
 # Mode 5 / CH7: calibrated Meta full-body references.
 quest_controller:
@@ -80,7 +79,6 @@ quest_controller:
     preparation_duration: 3.0
     return_duration: 3.0
     start_position_tolerance: 0.35
-    log_dir: /home/milkyway/log/hunter130
 
 mimic_model:
   ros__parameters:

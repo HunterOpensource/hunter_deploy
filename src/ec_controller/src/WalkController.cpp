@@ -136,7 +136,7 @@ public:
         radio_vy_.store(msg->vy);
         radio_wz_.store(msg->wz);
       });
-    node->declare_parameter<std::string>("log_dir", "/home/milkyway/log/hunter130");
+    node->declare_parameter<std::string>("log_dir", defaultLogDirectory());
     log_dir_ = node->get_parameter("log_dir").as_string();
 
     RCLCPP_INFO(logger(), "Loaded policy: %s (frame=%d, actions=%d, history=%d)",
@@ -249,7 +249,7 @@ private:
     closeLogFile();
     log_file_.clear();
     namespace fs = std::filesystem;
-    const fs::path dir = log_dir_.empty() ? fs::path("/home/milkyway/log/hunter130") : fs::path(log_dir_);
+    const fs::path dir = log_dir_.empty() ? defaultLogDirectory() : log_dir_;
     std::error_code error;
     fs::create_directories(dir, error);
     if (error) {

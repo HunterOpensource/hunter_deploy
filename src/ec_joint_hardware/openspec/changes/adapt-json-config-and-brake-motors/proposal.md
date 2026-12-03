@@ -45,8 +45,8 @@ None. 抱闸与 JSON 适配属于已有 `ec-joint-hardware` 能力域。
   不修改历史主规格。
 - 后续实现仅涉及该硬件子仓库及其测试、README；SDK、motor_driver、robot_description、
   robot_bringup 和外部整机配置文件均不在修改范围内。
-- JSON 格式参考 `/home/encos/Desktop/work/EC-R130-V2_description/control_v2.json`；
-  源码接口参考 `/home/encos/Desktop/work/joint_sdk`，构建直接使用系统已安装的 1.4.5。
+- JSON 格式参考 EC-R130-V2_description 仓库的 `control_v2.json`。
+  源码接口参考 joint_sdk 仓库，构建直接使用系统已安装的 1.4.5。
 - 旧配置中缺少 `canfd` 的电机将使用普通 CAN；原有 `canfd_enable=true` 不再开启
   CAN FD。部署迁移需在对应 JSON 显式设置，不能依赖旧 Xacro/YAML 参数。
 - 本变更替代 `add-canfd-enable-parameter` 的全局参数语义，放宽

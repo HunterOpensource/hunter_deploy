@@ -67,21 +67,18 @@ def robot_description(robot, training_assets, description_dir, hardware, interfa
         system.append(joint)
 
     system.find("hardware/param[@name='config_file']").text = str(hardware)
-    if interface:
-        system.find("hardware/param[@name='interface_name_0']").text = interface
+    system.find("hardware/param[@name='interface_name_0']").text = interface
+    system.find("hardware/param[@name='log_path']").text = log_dir
     imu = root.find("ros2_control[@type='sensor']")
     imu_config = hardware_config.get("imu", {})
     imu_device = imu_interface or imu_config.get("interface_name") or interface
-    if imu_device:
-        imu.find("hardware/param[@name='interface_name']").text = imu_device
+    imu.find("hardware/param[@name='interface_name']").text = imu_device
     for key in ("imu_idx", "slave_idx", "bus_idx"):
         if key in imu_config:
             value = imu_config[key]
             if type(value) is not int or value < 0:
                 raise ValueError(f"{hardware}: imu.{key} must be a nonnegative integer")
             imu.find(f"sensor/param[@name='{key}']").text = str(value)
-    if log_dir:
-        system.find("hardware/param[@name='log_path']").text = log_dir
     return ET.tostring(root, encoding="unicode"), hardware_names, coupled
 
 
@@ -112,6 +109,9 @@ def launch_setup(context):
     namespace = arg("namespace").strip("/")
     if namespace and not re.fullmatch(r"[A-Za-z_][\w]*(/[A-Za-z_][\w]*)*", namespace, flags=re.ASCII):
         raise ValueError(f"Invalid ROS namespace: {namespace}")
+    interface = arg("interface").strip()
+    if not interface:
+        raise ValueError("Specify the EtherCAT network interface with interface:=<name>")
     node_prefix = f"/{namespace}/" if namespace else "/"
     description_dir = Path(get_package_share_directory("ec_description"))
     share = Path(get_package_share_directory("ec_controller"))
@@ -127,11 +127,11 @@ def launch_setup(context):
         hardware = description_dir / "config/control.json"
     else:
         raise ValueError(f"{robot} requires its real motor mapping via hardware:=...")
-    log_dir = arg("log_dir")
-    if namespace and not log_dir:
-        log_dir = str(Path.home() / "log/hunter130" / namespace)
+    configured_log_dir = arg("log_dir")
+    log_dir = (Path(configured_log_dir).expanduser().resolve() if configured_log_dir
+               else Path.home() / "log" / "hunter130" / namespace)
     description, joints, coupled = robot_description(
-        robot, assets, description_dir, hardware, arg("interface"), arg("imu_interface"), log_dir,
+        robot, assets, description_dir, hardware, interface, arg("imu_interface"), str(log_dir),
     )
 
     amp_config = (Path(arg("amp_config")).expanduser().resolve(strict=True)
@@ -196,11 +196,13 @@ def launch_setup(context):
         parameters["quest_controller"]["ros__parameters"]["controllers_file"] = str(quest_config)
 
     # Controllers use their own FQNs when controller_manager applies --param-file.
-    for entry in parameters.values():
+    for name, entry in parameters.items():
         data = entry["ros__parameters"]
         data.update(joints=joints, coupled_joints=coupled)
-        if log_dir and "log_dir" in data:
-            data["log_dir"] = log_dir
+        if name in ("walk_controller", "mimic_controller", "quest_controller") and (
+            configured_log_dir or namespace or "log_dir" not in data
+        ):
+            data["log_dir"] = str(log_dir)
     available = list(parameters)
     manager = common["controller_manager"]["ros__parameters"]
     for name in ("mimic_controller", "quest_controller"):
@@ -264,9 +266,9 @@ def generate_launch_description():
         DeclareLaunchArgument("namespace", default_value="", description="ROS namespace for this robot"),
         DeclareLaunchArgument("training_assets", default_value="", description="Override the bundled training robot assets"),
         DeclareLaunchArgument("hardware", default_value="", description="Calibrated hardware control.json"),
-        DeclareLaunchArgument("interface", default_value="", description="Joint EtherCAT interface"),
+        DeclareLaunchArgument("interface", default_value="", description="Required joint EtherCAT interface"),
         DeclareLaunchArgument("imu_interface", default_value="", description="IMU EtherCAT interface (defaults to interface)"),
-        DeclareLaunchArgument("log_dir", default_value="", description="Hardware and controller log directory"),
+        DeclareLaunchArgument("log_dir", default_value="", description="Hardware and controller log directory (defaults to ~/log/hunter130)"),
         DeclareLaunchArgument("amp_config", default_value="", description="amp.yaml exported from a training run"),
         DeclareLaunchArgument("mimic_config", default_value="", description="mimic.yaml imported from a training ONNX"),
         DeclareLaunchArgument("motion", default_value="", description="Override the prerecorded Mimic CSV"),

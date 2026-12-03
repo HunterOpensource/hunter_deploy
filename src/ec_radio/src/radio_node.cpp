@@ -2,6 +2,8 @@
 #include <serial_driver/serial_driver.hpp>
 #include <ec_radio/msg/radio.hpp>
 
+#include <stdexcept>
+
 using namespace std::chrono_literals;
 
 class RadioBridgeNode : public rclcpp::Node {
@@ -11,7 +13,10 @@ public:
     owned_ctx_{new IoContext(2)},
     serial_driver_{new drivers::serial_driver::SerialDriver(*owned_ctx_)}
   {
-    this->declare_parameter<std::string>("serial_port", "/dev/ttyUSB0");
+    const auto port = this->declare_parameter<std::string>("serial_port", "");
+    if (port.empty()) {
+      throw std::invalid_argument("Specify the iBUS serial device with --ros-args -p serial_port:=<path>");
+    }
     this->declare_parameter<int>("baud_rate", 115200);
 
     pub_ = this->create_publisher<ec_radio::msg::Radio>("radio", 10);
@@ -28,13 +33,12 @@ public:
           }
     });
 
-    open_port();
+    open_port(port);
   }
 
 private:
-  void open_port()
+  void open_port(const std::string & port)
   {
-    std::string port = this->get_parameter("serial_port").as_string();
     int baud = this->get_parameter("baud_rate").as_int();
 
     drivers::serial_driver::SerialPortConfig config(baud,
@@ -126,7 +130,13 @@ private:
 int main(int argc, char * argv[])
 {
   rclcpp::init(argc, argv);
-  rclcpp::spin(std::make_shared<RadioBridgeNode>());
+  int exit_code = 0;
+  try {
+    rclcpp::spin(std::make_shared<RadioBridgeNode>());
+  } catch (const std::invalid_argument & error) {
+    RCLCPP_ERROR(rclcpp::get_logger("radio_node"), "%s", error.what());
+    exit_code = 1;
+  }
   rclcpp::shutdown();
-  return 0;
+  return exit_code;
 }

@@ -63,6 +63,7 @@ protected:
 
   inline rclcpp::Logger logger() const {return get_node()->get_logger();}
 
+  static std::string defaultLogDirectory();
   bool isCoupledJoint(const std::string & name) const;
   std::vector<std::string> joint_names_;
 

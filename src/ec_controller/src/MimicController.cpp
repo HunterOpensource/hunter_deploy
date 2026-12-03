@@ -52,7 +52,7 @@ public:
     node->declare_parameter<double>("activation_duration", 0.0);
     node->declare_parameter<double>("start_position_tolerance", 0.35);
     node->declare_parameter<double>("imu_pitch_offset_deg", 0.0);
-    node->declare_parameter<std::string>("log_dir", "/home/milkyway/log/hunter130");
+    node->declare_parameter<std::string>("log_dir", defaultLogDirectory());
     preparation_duration_ = node->get_parameter("preparation_duration").as_double();
     stand_before_duration_ = node->get_parameter("stand_before_duration").as_double();
     return_duration_ = node->get_parameter("return_duration").as_double();
