@@ -104,6 +104,11 @@ install(FILES
   "${ONNXRUNTIME_LIB_DIR}/libonnxruntime_providers_shared.so"
   DESTINATION lib
 )
+install(FILES
+  "${ONNXRUNTIME_DIR}/LICENSE"
+  "${ONNXRUNTIME_DIR}/ThirdPartyNotices.txt"
+  DESTINATION share/${PROJECT_NAME}/licenses/onnxruntime
+)
 install(CODE "
   execute_process(COMMAND \${CMAKE_COMMAND} -E create_symlink
     libonnxruntime.so.1.28.1
