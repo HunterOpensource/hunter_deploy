@@ -11,16 +11,14 @@ import argparse
 import json
 import re
 import sys
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import numpy as np
 import onnx
-import onnxruntime as ort
 import torch
 import yaml
 
-from model_config import write_model_section
+from model_config import ROBOTS, model_sha256, training_joints, write_model_section
 
 
 def read_params(path: Path) -> dict:
@@ -34,8 +32,9 @@ def physical_metadata(root: Path, env: dict, agent: dict) -> dict:
     terms = ["base_ang_vel", "projected_gravity", "command", "joint_pos", "joint_vel", "actions"]
     if list(actor["terms"]) != terms or actor["history_ordering"] != "time":
         raise ValueError("WalkController requires the six raw terms in time-major order")
-    if actor["history_length"] != "4" or actor["concatenate_terms"] != "true":
-        raise ValueError("Expected four concatenated history frames")
+    history = int(actor["history_length"])
+    if history < 1 or actor["concatenate_terms"] != "true":
+        raise ValueError("Expected concatenated observation history frames")
     for term in actor["terms"].values():
         if term["clip"] != "null" or term["scale"] != "null" or int(term["delay_max_lag"]):
             raise ValueError("WalkController requires unscaled, unclipped, undelayed observations")
@@ -43,13 +42,24 @@ def physical_metadata(root: Path, env: dict, agent: dict) -> dict:
     if (action["clip"] != "null" or agent["clip_actions"] != "null"
             or action["use_default_offset"] != "true"):
         raise ValueError("Expected unclipped joint-position actions with default offsets")
-    xml = root / "src/assets/robots/hunter130/assets/hunter130.xml"
-    xml_joints = ET.parse(xml).findall("./worldbody//joint")
-    names = [joint.attrib["name"] for joint in xml_joints]
     robot = env["scene"]["entities"]["robot"]
     motors = {motor["target_names_expr"][0]: motor for motor in robot["articulation"]["actuators"]}
-    if len(names) != 25 or list(motors) != names or set(action["scale"]) != set(names):
-        raise ValueError("Saved actuators, action scales and XML must agree on all 25 joints")
+    # The saved partial references the exact MJCF asset and active motor set used by this run.
+    xml_path, source_motors, *_ = robot["spec_fn"]["state"][1]
+    asset = Path(xml_path[-1]).stem
+    if asset == "hunter130" and len(motors) == 29:
+        asset = "hunter130_29dof"
+    variants = [name for name, spec in ROBOTS.items() if spec == (asset, len(motors))]
+    if len(variants) != 1:
+        if asset == "hunter130" and len(motors) == 25:
+            raise ValueError("This run predates the factory Hunter130 25DoF model.")
+        raise ValueError(f"Unsupported training robot {asset} with {len(motors)} actuators")
+    variant = variants[0]
+    xml = root / "src/assets/robots" / asset / "xmls" / (asset + ".xml")
+    limits = training_joints(xml, variant)
+    names = list(limits)
+    if set(motors) != set(names) or set(action["scale"]) != set(names):
+        raise ValueError("Saved actuators, action scales and training MJCF joints disagree")
 
     def default(name: str, field: str) -> float:
         matches = [float(v) for pattern, v in robot["init_state"][field].items()
@@ -59,11 +69,15 @@ def physical_metadata(root: Path, env: dict, agent: dict) -> dict:
         return matches[0] if matches else 0.0
 
     joints = []
-    for index, (name, joint) in enumerate(zip(names, xml_joints)):
-        lower, upper = map(float, joint.attrib["range"].split())
+    for name, (lower, upper) in limits.items():
         motor = motors[name]
+        source = source_motors[name]
+        if any(float(motor[saved]) != float(source[key]) for saved, key in (
+            ("stiffness", "stiffness"), ("damping", "damping"), ("effort_limit", "effort"),
+        )):
+            raise ValueError(f"Saved actuator parameters differ for {name}")
         joints.append({
-            "index": index, "name": name, "default_position": default(name, "joint_pos"),
+            "name": name, "default_position": default(name, "joint_pos"),
             "kp": float(motor["stiffness"]), "kd": float(motor["damping"]),
             "action_scale": float(action["scale"][name]),
             "position_min": lower, "position_max": upper,
@@ -76,35 +90,39 @@ def physical_metadata(root: Path, env: dict, agent: dict) -> dict:
     period = timestep * int(env["decimation"])
     if not np.isclose(period, 0.02):
         raise ValueError("Expected a 50 Hz policy")
+    frame_size = 9 + 3 * len(names)
     return {
-        "input_name": "obs", "input_shape": [1, 336],
-        "output_name": "actions", "output_shape": [1, 25],
-        "frame_size": 84, "history_length": 4, "history_layout": "time_major",
+        "robot": variant, "input_name": "obs", "input_shape": [1, history * frame_size],
+        "output_name": "actions", "output_shape": [1, len(names)],
+        "frame_size": frame_size, "history_length": history, "history_layout": "time_major",
         "history_reset": "repeat_first_observation", "policy_frequency_hz": 50,
         "policy_period_s": period, "action_transform": "default_position + action_scale * action",
         "joint_names": names,
-        "joints": {j["name"]: {k: v for k, v in j.items() if k not in ("index", "name")}
+        "joints": {j["name"]: {k: v for k, v in j.items() if k != "name"}
                    for j in joints},
     }
 
 
-def verify(policy, normalizer, model: Path, samples: int) -> dict:
+def verify(policy, normalizer, model: Path, samples: int, metadata: dict) -> dict:
+    import onnxruntime as ort
+
     session_options = ort.SessionOptions()
     session_options.intra_op_num_threads = 1
     session = ort.InferenceSession(str(model), sess_options=session_options,
                                    providers=["CPUExecutionProvider"])
     rng = np.random.default_rng(35000)
     max_error = 0.0
+    shape = tuple(metadata["input_shape"])
     with torch.inference_mode():
         for i in range(samples):
             if i == 0:
-                frames = np.zeros((4, 84), dtype=np.float32)
+                frames = np.zeros((metadata["history_length"], metadata["frame_size"]), dtype=np.float32)
                 frames[:, 5] = -1.0
-                obs = frames.reshape(1, 336)
+                obs = frames.reshape(shape)
             else:
                 # Exercise the distribution learned by the saved normalizer,
                 # including independent history frames and previous actions.
-                obs = (normalizer.mean.numpy() + rng.standard_normal((1, 336)) *
+                obs = (normalizer.mean.numpy() + rng.standard_normal(shape) *
                        normalizer.std.numpy()).astype(np.float32)
             expected = policy(torch.from_numpy(obs)).numpy()
             actual = session.run(["actions"], {"obs": obs})[0]
@@ -138,11 +156,13 @@ def main() -> None:
     iteration = int(saved["iter"])
     if checkpoint.stem != f"model_{iteration}":
         raise ValueError("Checkpoint filename and saved iteration disagree")
-    if state["actor.0.weight"].shape[1] != 336 or state["std"].shape != (25,):
-        raise ValueError("Checkpoint does not implement the 336 -> 25 AMP contract")
+    observations = metadata["input_shape"][1]
+    actions = metadata["output_shape"][1]
+    if state["actor.0.weight"].shape[1] != observations:
+        raise ValueError("Checkpoint observation shape does not match the saved training configuration")
     cfg = agent["policy"]
     actor_critic = ActorCritic(
-        336, state["critic.0.weight"].shape[1], 25,
+        observations, state["critic.0.weight"].shape[1], actions,
         actor_hidden_dims=list(map(int, cfg["actor_hidden_dims"])),
         critic_hidden_dims=list(map(int, cfg["critic_hidden_dims"])),
         activation=cfg["activation"], noise_std_type=cfg["noise_std_type"],
@@ -150,21 +170,29 @@ def main() -> None:
     actor_critic.load_state_dict(state, strict=True)
     if agent["empirical_normalization"] != "true":
         raise ValueError("Expected a saved empirical observation normalizer")
-    normalizer = EmpiricalNormalization(shape=[336])
+    normalizer = EmpiricalNormalization(shape=[observations])
     normalizer.load_state_dict(saved["obs_norm_state_dict"], strict=True)
     policy = torch.nn.Sequential(normalizer, actor_critic.actor).eval()
     torch.set_num_threads(1)
     args.output_dir.mkdir(parents=True, exist_ok=True)
     model = args.output_dir / "amp.onnx"
     torch.onnx.export(
-        policy, torch.zeros(1, 336), str(model), export_params=True, opset_version=18,
+        policy, torch.zeros(1, observations), str(model), export_params=True, opset_version=18,
         input_names=["obs"], output_names=["actions"],
         dynamic_axes={"obs": {0: "batch"}, "actions": {0: "batch"}},
         external_data=False, dynamo=False,
     )
     onnx.checker.check_model(onnx.load(model), full_check=True)
-    verification = verify(policy, normalizer, model, args.verify_samples)
-    write_model_section(model.parent / "amp.yaml", "amp_model", metadata)
+    verification = verify(policy, normalizer, model, args.verify_samples, metadata)
+    metadata.update(
+        training_run=checkpoint.parent.name,
+        training_checkpoint=checkpoint.name,
+        checkpoint_sha256=model_sha256(checkpoint),
+        model_sha256=model_sha256(model),
+    )
+    write_model_section(model.parent / "amp.yaml", "amp_model", metadata, {
+        "walk_controller": {"joints": metadata["joint_names"], "policy_path": model.name},
+    })
     print(json.dumps({"model": str(model), **verification}, indent=2))
 
 

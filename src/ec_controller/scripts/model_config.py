@@ -1,14 +1,46 @@
 """Update model parameters in the corresponding ROS policy configuration."""
 
 import fcntl
+from hashlib import file_digest
 import os
 import tempfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import yaml
 
+ROBOTS = {
+    "hunter130_25dof": ("hunter130_25dof", 25),
+    "hunter130_29dof": ("hunter130_29dof", 29),
+    "hunter130s": ("hunter130s", 29),
+}
 
-def write_model_section(path: Path, section: str, parameters: dict) -> None:
+
+def canonical_robot(name: str) -> str:
+    return "hunter130s" if name == "hunter130s_29dof" else name
+
+
+def model_sha256(path: Path) -> str:
+    with path.open("rb") as stream:
+        return file_digest(stream, "sha256").hexdigest()
+
+
+def training_joints(xml: Path, robot: str) -> dict[str, tuple[float, float]]:
+    asset, count = ROBOTS[robot]
+    model = ET.parse(xml).getroot()
+    if model.get("model") != asset or model.find("compiler").get("angle") != "radian":
+        raise ValueError(f"Training MJCF does not match {robot}: {xml}")
+    joints = {
+        joint.attrib["name"]: tuple(map(float, joint.attrib["range"].split()))
+        for joint in model.findall("./worldbody//joint")
+        if joint.get("type", "hinge") == "hinge"
+    }
+    if len(joints) != count:
+        raise ValueError(f"Expected {count} active joints in {xml}, got {len(joints)}")
+    return joints
+
+
+def write_model_section(path: Path, section: str, parameters: dict, controllers: dict | None = None) -> None:
     # Keep the other controllers, comments and launch substitutions verbatim.
     template = Path(__file__).resolve().parents[1] / "config/policy" / path.name
     directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
@@ -35,6 +67,10 @@ def write_model_section(path: Path, section: str, parameters: dict) -> None:
         expected[section] = {"ros__parameters": parameters}
         if yaml.safe_load(updated) != expected:
             raise ValueError(f"Unable to update {section} in {original}")
+        if controllers:
+            for controller, values in controllers.items():
+                expected[controller]["ros__parameters"].update(values)
+            updated = yaml.safe_dump(expected, sort_keys=False)
         with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as out:
             temporary = Path(out.name)
             try:
