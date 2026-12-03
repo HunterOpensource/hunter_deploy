@@ -38,7 +38,7 @@ inline PdCommand blendPd(const PdCommand & previous, const PdCommand & next, dou
   result.kp = before * previous.kp + weight * next.kp;
   result.kd = before * previous.kd + weight * next.kd;
   result.effort = before * previous.effort + weight * next.effort;
-  for (size_t j = 0; j < kJoints; ++j) {
+  for (size_t j = 0; j < kMaxJoints; ++j) {
     result.position[j] = result.kp[j] > 0 ?
       (before * previous.kp[j] * previous.position[j] + weight * next.kp[j] * next.position[j]) / result.kp[j] :
       before * previous.position[j] + weight * next.position[j];

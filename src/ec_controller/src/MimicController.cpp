@@ -10,6 +10,7 @@
 #include <std_msgs/msg/string.hpp>
 #include <ec_teleop_msgs/msg/quest_reference.hpp>
 #include <nlohmann/json.hpp>
+#include <nav_msgs/msg/odometry.hpp>
 
 #include <algorithm>
 #include <atomic>
@@ -87,8 +88,13 @@ public:
       worker_ = std::make_unique<mimic::Worker>(*policy_);
       if (stand_height_ == 0) {stand_height_ = policy_->metadata().stand_height;}
       const auto & names = policy_->metadata().joints;
-      if (jointCount() != mimic::kJoints) {throw std::runtime_error("SuperMimic requires 25 joints");}
-      std::vector<bool> matched(mimic::kJoints, false);
+      if (jointCount() != names.size()) {throw std::runtime_error("SuperMimic joint count mismatch");}
+      if (liveReference() && (jointCount() != mimic::kLegacyJoints ||
+        policy_->metadata().reference_stride != 1 || policy_->metadata().requires_odometry))
+      {
+        throw std::runtime_error("The Quest reference protocol requires 25 joints and consecutive frames");
+      }
+      std::vector<bool> matched(jointCount(), false);
       for (size_t i = 0; i < jointCount(); ++i) {
         const auto found = std::find(names.begin(), names.end(), joint_names_[i]);
         if (found == names.end() || matched[std::distance(names.begin(), found)]) {
@@ -100,10 +106,10 @@ public:
       stand_position_ = policy_->metadata().default_position;
       const auto stand = node->get_parameter("stand_pos").as_double_array();
       if (!stand.empty()) {
-        if (stand.size() != mimic::kJoints) {throw std::runtime_error("stand_pos requires 25 values");}
-        for (size_t j = 0; j < mimic::kJoints; ++j) {stand_position_[joint_to_policy_[j]] = stand[j];}
+        if (stand.size() != jointCount()) {throw std::runtime_error("stand_pos must match the controller joints");}
+        for (size_t j = 0; j < jointCount(); ++j) {stand_position_[joint_to_policy_[j]] = stand[j];}
       }
-      for (size_t j = 0; j < mimic::kJoints; ++j) {
+      for (size_t j = 0; j < jointCount(); ++j) {
         if (!std::isfinite(stand_position_[j]) ||
           stand_position_[j] < policy_->metadata().lower[j] ||
           stand_position_[j] > policy_->metadata().upper[j])
@@ -128,15 +134,31 @@ public:
     }
     if (liveReference()) {
       reference_subscription_ = node->create_subscription<ec_teleop_msgs::msg::QuestReference>(
-        "/quest/reference", rclcpp::QoS(1).best_effort(),
+        "quest/reference", rclcpp::QoS(1).best_effort(),
         [this](ec_teleop_msgs::msg::QuestReference::ConstSharedPtr message) {receiveReference(*message);});
     }
-    const std::string topic = liveReference() ? "/quest" : "/mimic";
+    if (policy_->metadata().requires_odometry) {
+      const auto odometry = node->declare_parameter<std::string>("odometry_topic", "odom");
+      odometry_frame_ = node->declare_parameter<std::string>("odometry_frame", "odom");
+      odometry_child_frame_ = node->declare_parameter<std::string>("odometry_child_frame", "pelvis");
+      odometry_timeout_ = node->declare_parameter<double>("odometry_timeout", .15);
+      if (odometry.empty() || odometry_frame_.empty() || odometry_child_frame_.empty() ||
+        !std::isfinite(odometry_timeout_) || odometry_timeout_ <= 0. || odometry_timeout_ > 1.)
+      {
+        RCLCPP_ERROR(logger(), "Set an odometry topic, reference frame, pelvis frame and timeout in (0, 1] s");
+        return controller_interface::CallbackReturn::ERROR;
+      }
+      odometry_subscription_ = node->create_subscription<nav_msgs::msg::Odometry>(
+        odometry, rclcpp::SensorDataQoS(),
+        [this](const nav_msgs::msg::Odometry & message) {receiveOdometry(message);});
+      ready_publisher_ = node->create_publisher<std_msgs::msg::Bool>("mimic/ready", 1);
+    }
+    const std::string topic = liveReference() ? "quest" : "mimic";
     stop_subscription_ = node->create_subscription<std_msgs::msg::Bool>(
       topic + "/stop", 10, [this](std_msgs::msg::Bool::ConstSharedPtr message) {
         if (message->data && active_.load()) {stop_requested_.store(true);}
       });
-    if (liveReference()) {ready_publisher_ = node->create_publisher<std_msgs::msg::Bool>("/quest/ready", 1);}
+    if (liveReference()) {ready_publisher_ = node->create_publisher<std_msgs::msg::Bool>("quest/ready", 1);}
     state_publisher_ = node->create_publisher<std_msgs::msg::String>(topic + "/state", 10);
     state_timer_ = node->create_wall_timer(std::chrono::milliseconds(50), [this]() {
         std_msgs::msg::String state;
@@ -155,13 +177,18 @@ public:
         state_publisher_->publish(state);
         if (ready_publisher_) {
           std_msgs::msg::Bool ready;
-          std::lock_guard<std::mutex> lock(reference_mutex_);
-          ready.data = reference_.valid && reference_.enabled && fresh(reference_);
+          if (liveReference()) {
+            std::lock_guard<std::mutex> lock(reference_mutex_);
+            ready.data = reference_.valid && reference_.enabled && fresh(reference_);
+          } else {
+            mimic::Sample sample;
+            ready.data = readOdometry(sample);
+          }
           ready_publisher_->publish(ready);
         }
       });
-    RCLCPP_INFO(logger(), "Loaded Hunter130 SuperMimic: 810+%zu inputs, 25 actions, %zu motion frames",
-      policy_->metadata().goal_size, policy_->frameCount());
+    RCLCPP_INFO(logger(), "Loaded Hunter SuperMimic: %zu+%zu inputs, %zu actions, %zu motion frames",
+      policy_->observations().size(), policy_->metadata().goal_size, jointCount(), policy_->frameCount());
     RCLCPP_INFO(logger(), "Model %s, configuration %s, activation handover %.3fs",
       model_path_.c_str(), controllers_file_.c_str(), activation_duration_);
     return controller_interface::CallbackReturn::SUCCESS;
@@ -191,12 +218,16 @@ public:
     bool waiting_for_reference = false;
     for (size_t i = 0; i < state_interfaces_.size(); ++i) {indices[state_interfaces_[i].get_name()] = i;}
     try {
-      for (size_t i = 0; i < mimic::kJoints; ++i) {
+      for (size_t i = 0; i < jointCount(); ++i) {
         const auto & name = policy_->metadata().joints[i];
         position_indices_[i] = indices.at(name + "/position");
         velocity_indices_[i] = indices.at(name + "/velocity");
       }
       imu_.bind(state_interfaces_);
+      mimic::Sample sample;
+      if (policy_->metadata().requires_odometry && !readOdometry(sample)) {
+        throw std::runtime_error("GenCoord SuperMimic needs fresh pelvis odometry");
+      }
       // Hardware clears command slots after write. Read its separate record of
       // successfully submitted PVT commands, never those cleared command slots.
       const auto read_command = [&](const std::string & key) {
@@ -207,7 +238,7 @@ public:
       initial_command_ = mimic::PdCommand{};
       initial_command_.kp = policy_->metadata().kp;
       initial_command_.kd = policy_->metadata().kd;
-      for (size_t j = 0; j < mimic::kJoints; ++j) {
+      for (size_t j = 0; j < jointCount(); ++j) {
         const auto & name = policy_->metadata().joints[j];
         if (activation_duration_ == 0) {
           // Until the first actor result, use current feedback and model PD.
@@ -280,8 +311,8 @@ public:
             for (const auto & name : policy_->metadata().joints) {log_ << ',' << field << '_' << name;}
           }
           log_ << '\n';
-          const auto vector = [](const mimic::Joints & values) {
-              return std::vector<double>(values.data(), values.data() + mimic::kJoints);
+          const auto vector = [this](const mimic::Joints & values) {
+              return std::vector<double>(values.data(), values.data() + jointCount());
             };
           const auto & meta = policy_->metadata();
           const nlohmann::json manifest{
@@ -330,12 +361,15 @@ protected:
           if (!value || !std::isfinite(*value)) {throw std::runtime_error("Invalid joint/IMU feedback");}
           return *value;
         };
-      for (size_t j = 0; j < mimic::kJoints; ++j) {
+      for (size_t j = 0; j < jointCount(); ++j) {
         sample.position[j] = read(position_indices_[j]);
         sample.velocity[j] = read(velocity_indices_[j]);
       }
       if (!imu_.read(state_interfaces_, sample.orientation, sample.angular_velocity)) {
         throw std::runtime_error("Invalid IMU feedback");
+      }
+      if (policy_->metadata().requires_odometry && !readOdometry(sample)) {
+        throw std::runtime_error("GenCoord pelvis odometry expired or is invalid");
       }
       const Eigen::Vector3d projected_gravity = sample.orientation.conjugate() * Eigen::Vector3d(0, 0, -1);
       const double dt = period.seconds();
@@ -462,10 +496,10 @@ protected:
       }
       if (inferred && log_) {
         log_ << time.nanoseconds() << ',' << tracking_elapsed_ << ',' << frame_index;
-        for (double value : sample.position) {log_ << ',' << value;}
-        for (double value : sample.velocity) {log_ << ',' << value;}
-        for (float value : action) {log_ << ',' << value;}
-        for (double value : target) {log_ << ',' << value;}
+        for (double value : sample.position.head(jointCount())) {log_ << ',' << value;}
+        for (double value : sample.velocity.head(jointCount())) {log_ << ',' << value;}
+        for (size_t j = 0; j < jointCount(); ++j) {log_ << ',' << action[j];}
+        for (double value : target.head(jointCount())) {log_ << ',' << value;}
         log_ << ',' << static_cast<int>(result.phase);
         log_ << ',' << sample.orientation.x() << ',' << sample.orientation.y() <<
           ',' << sample.orientation.z() << ',' << sample.orientation.w();
@@ -477,7 +511,7 @@ protected:
         for (double value : result.reference.orientation.coeffs()) {log_ << ',' << value;}
         for (const auto & values : {result.input.position, result.input.velocity, result.reference.position,
           result.target, applied.kp, applied.kd})
-        {for (double value : values) {log_ << ',' << value;}}
+        {for (double value : values.head(jointCount())) {log_ << ',' << value;}}
         log_ << '\n';
       }
     } catch (const std::exception & error) {
@@ -490,6 +524,43 @@ protected:
 private:
   using Phase = mimic::Phase;
   using PolicyResult = mimic::PolicyResult;
+  void receiveOdometry(const nav_msgs::msg::Odometry & message)
+  {
+    const auto stamp = rclcpp::Time(message.header.stamp);
+    const double age = (get_node()->now() - stamp).seconds();
+    const auto & velocity = message.twist.twist.linear;
+    mimic::Sample sample;
+    sample.root_height = message.pose.pose.position.z;
+    sample.body_linear_velocity = {velocity.x, velocity.y, velocity.z};
+    if (message.header.frame_id != odometry_frame_ ||
+      message.child_frame_id != odometry_child_frame_ ||
+      stamp.nanoseconds() <= 0 || age < -.05 || age > odometry_timeout_ || !sample.hasOdometry())
+    {
+      RCLCPP_WARN_THROTTLE(logger(), *get_node()->get_clock(), 2000,
+        "Rejected pelvis odometry: check frames, height, velocity and timestamp");
+      return;
+    }
+    std::lock_guard<std::mutex> lock(odometry_mutex_);
+    if (stamp.nanoseconds() <= odometry_stamp_) {return;}
+    odometry_stamp_ = stamp.nanoseconds();
+    odometry_received_ = std::chrono::steady_clock::now();
+    root_height_ = sample.root_height;
+    body_linear_velocity_ = sample.body_linear_velocity;
+  }
+
+  bool readOdometry(mimic::Sample & sample)
+  {
+    std::lock_guard<std::mutex> lock(odometry_mutex_);
+    const double received_age = std::chrono::duration<double>(
+      std::chrono::steady_clock::now() - odometry_received_).count();
+    if (odometry_stamp_ == 0 || received_age >= odometry_timeout_) {return false;}
+    const double stamp_age = (get_node()->now() - rclcpp::Time(odometry_stamp_, RCL_ROS_TIME)).seconds();
+    if (stamp_age < -.05 || stamp_age >= odometry_timeout_) {return false;}
+    sample.root_height = root_height_;
+    sample.body_linear_velocity = body_linear_velocity_;
+    return true;
+  }
+
   struct LiveReference
   {
     std::array<mimic::Frame, mimic::kFuture> frames;
@@ -542,7 +613,7 @@ private:
       return;
     }
     LiveReference next;
-    for (size_t j = 0; j < mimic::kJoints; ++j) {
+    for (size_t j = 0; j < jointCount(); ++j) {
       if (message.joint_names[j] != policy_->metadata().joints[j]) {
         RCLCPP_WARN_THROTTLE(logger(), *get_node()->get_clock(), 2000, "Quest reference rejected: joint name mismatch");
         return;
@@ -556,9 +627,9 @@ private:
       f.orientation = Eigen::Quaterniond(p.orientation.w, p.orientation.x, p.orientation.y, p.orientation.z);
       f.linear_velocity = {v.linear.x, v.linear.y, v.linear.z};
       f.angular_velocity = {v.angular.x, v.angular.y, v.angular.z};
-      for (size_t j = 0; j < mimic::kJoints; ++j) {
-        f.position[j] = message.joint_positions[i * mimic::kJoints + j];
-        f.velocity[j] = message.joint_velocities[i * mimic::kJoints + j];
+      for (size_t j = 0; j < jointCount(); ++j) {
+        f.position[j] = message.joint_positions[i * jointCount() + j];
+        f.velocity[j] = message.joint_velocities[i * jointCount() + j];
       }
       if (!f.root_position.allFinite() || f.root_position.head<2>().norm() > 100 ||
         f.root_position.z() < .35 || f.root_position.z() > 1.1 ||
@@ -633,10 +704,11 @@ private:
   {
     std::array<mimic::Frame, mimic::kFuture> horizon;
     for (size_t i = 0; i < mimic::kFuture; ++i) {
-      const double elapsed = phase_elapsed_ + i * policy_->metadata().control_dt;
+      const size_t offset = i * policy_->metadata().reference_stride;
+      const double elapsed = phase_elapsed_ + offset * policy_->metadata().control_dt;
       if (phase_ == Phase::Preparing || phase_ == Phase::Tracking) {
         const auto reference = alignedReference(liveReference() ? live_reference_.frames[i] :
-          policy_->frame(phase_ == Phase::Preparing ? 0 : std::min(frame_index + i, policy_->frameCount() - 1)));
+          policy_->frame(phase_ == Phase::Preparing ? 0 : std::min(frame_index + offset, policy_->frameCount() - 1)));
         horizon[i] = phase_ == Phase::Preparing ?
           transitionReference(reference, elapsed, preparation_duration_) : reference;
       } else if (phase_ == Phase::Returning || phase_ == Phase::Paused) {
@@ -697,9 +769,16 @@ private:
   uint64_t reference_generation_{0};
   mimic::Joints stand_position_{mimic::Joints::Zero()};
   mimic::Joints last_policy_target_{mimic::Joints::Zero()};
-  std::array<size_t, 25> joint_to_policy_{}, position_indices_{}, velocity_indices_{};
+  std::array<size_t, mimic::kMaxJoints> joint_to_policy_{}, position_indices_{}, velocity_indices_{};
   std::unique_ptr<mimic::Policy> policy_;
   std::unique_ptr<mimic::Worker> worker_;
+  double odometry_timeout_{.15}, root_height_{0.};
+  Eigen::Vector3d body_linear_velocity_{Eigen::Vector3d::Zero()};
+  std::string odometry_frame_, odometry_child_frame_;
+  int64_t odometry_stamp_{0};
+  std::chrono::steady_clock::time_point odometry_received_{};
+  std::mutex odometry_mutex_;
+  rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr odometry_subscription_;
   std::mutex reference_mutex_;
   LiveReference reference_, live_reference_;
   uint64_t live_session_{0};

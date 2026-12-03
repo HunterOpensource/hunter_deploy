@@ -2,6 +2,7 @@
 #define EC_CONTROLLER_MIMIC_POLICY_H_
 
 #include <array>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -10,18 +11,21 @@
 
 namespace ec::mimic
 {
-constexpr size_t kJoints = 25;
-constexpr size_t kHistory = 10, kFuture = 10, kObservationSize = 810, kGoalSize = 600;
-constexpr size_t kLegacyGoalSize = kGoalSize + 9;
-using Joints = Eigen::Matrix<double, kJoints, 1>;
-using Action = std::array<float, kJoints>;
+constexpr size_t kMaxJoints = 29, kLegacyJoints = 25;
+constexpr size_t kLegacyHistory = 10, kFuture = 10, kLegacyGoalSize = 600;
+using Joints = Eigen::Matrix<double, kMaxJoints, 1>;
+using Action = std::array<float, kMaxJoints>;
 
 struct Sample
 {
   Joints position{Joints::Zero()}, velocity{Joints::Zero()};
   Eigen::Vector3d angular_velocity{Eigen::Vector3d::Zero()};
   Eigen::Quaterniond orientation{Eigen::Quaterniond::Identity()};
+  double root_height{std::numeric_limits<double>::quiet_NaN()};
+  Eigen::Vector3d body_linear_velocity{Eigen::Vector3d::Constant(
+    std::numeric_limits<double>::quiet_NaN())};
   bool valid() const;
+  bool hasOdometry() const;
 };
 
 struct Frame
@@ -39,7 +43,10 @@ struct Metadata
   Joints default_position, kp, kd, scale, lower, upper;
   double control_dt{0.02};
   double stand_height{0.68};
-  size_t goal_size{kGoalSize};
+  size_t goal_size{kLegacyGoalSize};
+  size_t reference_stride{1};
+  bool training_contract{false};
+  bool requires_odometry{false};
   bool anchor_obs{false};
   bool clip_joint_targets{true};
   std::array<size_t, 3> waist_indices{};
@@ -67,7 +74,7 @@ public:
   const Metadata & metadata() const {return metadata_;}
   const Frame & frame(size_t index) const {return frames_.at(index);}
   size_t frameCount() const {return frames_.size();}
-  const std::array<float, kObservationSize> & observations() const {return observations_;}
+  const std::vector<float> & observations() const {return observations_;}
   const std::vector<float> & command() const {return command_;}
 
 private:
@@ -77,13 +84,14 @@ private:
   std::vector<Frame> frames_;
   std::array<Frame, kFuture> reference_{};
   bool external_reference_{false};
-  std::array<Sample, kHistory> history_;
-  std::array<Action, kHistory> actions_{};
+  std::vector<Sample> history_;
+  std::vector<Action> actions_;
   Action last_action_{};
   Eigen::Matrix3d heading_offset_{Eigen::Matrix3d::Identity()};
   Joints applied_{Joints::Zero()};
-  std::array<float, kObservationSize> observations_{};
-  std::vector<float> command_;
+  std::vector<float> observations_, command_, training_input_;
+  // The training ONNX uses time_step only for its auxiliary motion outputs.
+  float time_step_{0.f};
   bool reset_{false};
   Ort::Env env_{ORT_LOGGING_LEVEL_WARNING, "Hunter130SuperMimic"};
   Ort::Session session_{nullptr};

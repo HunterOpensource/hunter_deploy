@@ -9,6 +9,7 @@ set(CONTROLLER_INCLUDE_DEPENDS
   ament_index_cpp
   pluginlib
   controller_interface
+  nav_msgs
   rclcpp
   std_msgs
   ec_teleop_msgs

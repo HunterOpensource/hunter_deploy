@@ -10,6 +10,7 @@
 #include <ec_radio/msg/radio.hpp>
 #include <controller_manager_msgs/srv/switch_controller.hpp>
 #include <controller_manager_msgs/srv/list_controllers.hpp>
+#include <algorithm>
 #include <map>
 
 #include <memory>
@@ -38,6 +39,12 @@ public:
     this->declare_parameter<std::string>("controller_manager_ns", "/controller_manager");
     this->declare_parameter<std::string>("initial_controller", "default_controller");
 
+    available_modes_ = this->declare_parameter<std::vector<std::string>>(
+      "available_modes", {"default_controller", "stand_controller", "walk_controller",
+        "mimic_controller", "quest_controller"});
+
+    mimic_requires_odometry_ = this->declare_parameter<bool>("mimic_requires_odometry", false);
+
     // 获取参数
     controller_manager_ns_ = this->get_parameter("controller_manager_ns").as_string();
     initial_controller_ = this->get_parameter("initial_controller").as_string();
@@ -51,51 +58,58 @@ public:
 
     // 订阅遥控器话题
     radio_sub_ = this->create_subscription<ec_radio::msg::Radio>(
-      "/radio", 10,
+      "radio", 10,
       std::bind(&ControllerSwitcherNode::radioCallback, this, std::placeholders::_1));
 
     // 订阅控制器切换话题（手动切换）
     default_sub_ = this->create_subscription<std_msgs::msg::Float32>(
-      "/controller_switch/default_controller", 10,
+      "controller_switch/default_controller", 10,
       [this](const std_msgs::msg::Float32::SharedPtr msg) {
         if (msg->data > 0.5f) {switchController("default_controller");}
       });
 
     stand_sub_ = this->create_subscription<std_msgs::msg::Float32>(
-      "/controller_switch/stand_controller", 10,
+      "controller_switch/stand_controller", 10,
       [this](const std_msgs::msg::Float32::SharedPtr msg) {
         if (msg->data > 0.5f) {switchController("stand_controller");}
       });
 
     walk_sub_ = this->create_subscription<std_msgs::msg::Float32>(
-      "/controller_switch/walk_controller", 10,
+      "controller_switch/walk_controller", 10,
       [this](const std_msgs::msg::Float32::SharedPtr msg) {
         if (msg->data > 0.5f) {switchController("walk_controller");}
       });
 
     mimic_sub_ = this->create_subscription<std_msgs::msg::Float32>(
-      "/controller_switch/mimic_controller", 10,
+      "controller_switch/mimic_controller", 10,
       [this](const std_msgs::msg::Float32::SharedPtr msg) {
         if (msg->data > .5f) {switchController("mimic_controller");}
       });
     quest_sub_ = this->create_subscription<std_msgs::msg::Float32>(
-      "/controller_switch/quest_controller", 10,
+      "controller_switch/quest_controller", 10,
       [this](std_msgs::msg::Float32::ConstSharedPtr msg) {
         if (msg->data > .5f) {switchController("quest_controller");}
       });
+    if (mimic_requires_odometry_) {
+      mimic_ready_sub_ = this->create_subscription<std_msgs::msg::Bool>(
+        "mimic/ready", 1, [this](const std_msgs::msg::Bool::ConstSharedPtr msg) {
+          mimic_ready_ = msg->data;
+          mimic_ready_time_ = std::chrono::steady_clock::now();
+        });
+    }
     quest_ready_sub_ = this->create_subscription<std_msgs::msg::Bool>(
-      "/quest/ready", 1, [this](std_msgs::msg::Bool::ConstSharedPtr msg) {
+      "quest/ready", 1, [this](std_msgs::msg::Bool::ConstSharedPtr msg) {
         quest_ready_ = msg->data;
         quest_ready_time_ = std::chrono::steady_clock::now();
       });
-    quest_stop_pub_ = this->create_publisher<std_msgs::msg::Bool>("/quest/stop", 10);
+    quest_stop_pub_ = this->create_publisher<std_msgs::msg::Bool>("quest/stop", 10);
     quest_state_sub_ = this->create_subscription<std_msgs::msg::String>(
-      "/quest/state", 10, [this](std_msgs::msg::String::ConstSharedPtr msg) {
+      "quest/state", 10, [this](std_msgs::msg::String::ConstSharedPtr msg) {
         handleState("quest_controller", msg->data);
       });
-    mimic_stop_pub_ = this->create_publisher<std_msgs::msg::Bool>("/mimic/stop", 10);
+    mimic_stop_pub_ = this->create_publisher<std_msgs::msg::Bool>("mimic/stop", 10);
     mimic_state_sub_ = this->create_subscription<std_msgs::msg::String>(
-      "/mimic/state", 10, [this](std_msgs::msg::String::ConstSharedPtr msg) {
+      "mimic/state", 10, [this](std_msgs::msg::String::ConstSharedPtr msg) {
         handleState("mimic_controller", msg->data);
       });
 
@@ -156,6 +170,9 @@ private:
   // constructing a request, including before recovery and emergency damping.
   void switchController(const std::string & target, bool allow_recovery = true)
   {
+    if (std::find(available_modes_.begin(), available_modes_.end(), target) == available_modes_.end()) {
+      return;
+    }
     if (target == "default_controller") {clearReturn();}
     if (switch_in_flight_) {
       if (pending_controller_ != "default_controller") {pending_controller_ = target;}
@@ -219,6 +236,13 @@ private:
       finishSwitch();
       return;
     }
+    if (target == "mimic_controller" && mimic_requires_odometry_ && (!mimic_ready_ ||
+      std::chrono::duration<double>(std::chrono::steady_clock::now() - mimic_ready_time_).count() > .15))
+    {
+      RCLCPP_WARN(get_logger(), "GenCoord Mimic requires fresh pelvis odometry; staying in the current mode");
+      finishSwitch();
+      return;
+    }
     if (target == "quest_controller" && (!quest_ready_ ||
       std::chrono::duration<double>(std::chrono::steady_clock::now() - quest_ready_time_).count() > .15))
     {
@@ -279,6 +303,7 @@ private:
 
   std::string controller_manager_ns_;
   std::string initial_controller_;
+  std::vector<std::string> available_modes_;
 
   std::string active_controller_;
   bool walk_has_run_{false};
@@ -286,6 +311,9 @@ private:
   std::map<std::string, std::string> lifecycle_states_;
   rclcpp::Client<controller_manager_msgs::srv::ListControllers>::SharedPtr list_controllers_client_;
   uint8_t last_mode_{0};
+  bool mimic_requires_odometry_{false}, mimic_ready_{false};
+  std::chrono::steady_clock::time_point mimic_ready_time_{};
+  rclcpp::Subscription<std_msgs::msg::Bool>::SharedPtr mimic_ready_sub_;
   bool quest_ready_{false};
   std::chrono::steady_clock::time_point quest_ready_time_{};
   rclcpp::Subscription<std_msgs::msg::Bool>::SharedPtr quest_ready_sub_;
