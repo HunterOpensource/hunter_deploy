@@ -1,0 +1,282 @@
+walk_controller:
+  ros__parameters:
+    joints: &id001
+    - left_hip_pitch_joint
+    - left_hip_roll_joint
+    - left_hip_yaw_joint
+    - left_knee_joint
+    - left_ankle_pitch_joint
+    - left_ankle_roll_joint
+    - right_hip_pitch_joint
+    - right_hip_roll_joint
+    - right_hip_yaw_joint
+    - right_knee_joint
+    - right_ankle_pitch_joint
+    - right_ankle_roll_joint
+    - waist_yaw_joint
+    - waist_roll_joint
+    - waist_pitch_joint
+    - left_shoulder_pitch_joint
+    - left_shoulder_roll_joint
+    - left_shoulder_yaw_joint
+    - left_elbow_joint
+    - left_wrist_roll_joint
+    - right_shoulder_pitch_joint
+    - right_shoulder_roll_joint
+    - right_shoulder_yaw_joint
+    - right_elbow_joint
+    - right_wrist_roll_joint
+    policy_path: amp.onnx
+    imu_pitch_offset_deg: 0.0
+    log_dir: /home/milkyway/log/hunter130
+amp_model:
+  ros__parameters:
+    robot: hunter130_25dof
+    input_name: obs
+    input_shape:
+    - 1
+    - 336
+    output_name: actions
+    output_shape:
+    - 1
+    - 25
+    frame_size: 84
+    history_length: 4
+    history_layout: time_major
+    history_reset: repeat_first_observation
+    policy_frequency_hz: 50
+    policy_period_s: 0.02
+    action_transform: default_position + action_scale * action
+    joint_names: *id001
+    # Mirror-averaged median joint feedback at zero velocity in MuJoCo (15–25 s, three runs).
+    stand_position:
+      left_hip_pitch_joint: 0.00
+      left_hip_roll_joint: 0.05
+      left_hip_yaw_joint: 0.17
+      left_knee_joint: 0.22
+      left_ankle_pitch_joint: -0.19
+      left_ankle_roll_joint: -0.05
+      right_hip_pitch_joint: 0.00
+      right_hip_roll_joint: -0.05
+      right_hip_yaw_joint: -0.17
+      right_knee_joint: 0.22
+      right_ankle_pitch_joint: -0.19
+      right_ankle_roll_joint: 0.05
+      waist_yaw_joint: 0.00
+      waist_roll_joint: 0.00
+      waist_pitch_joint: 0.11
+      left_shoulder_pitch_joint: -0.13
+      left_shoulder_roll_joint: 0.25
+      left_shoulder_yaw_joint: -0.54
+      left_elbow_joint: 1.00
+      left_wrist_roll_joint: 0.15
+      right_shoulder_pitch_joint: -0.13
+      right_shoulder_roll_joint: -0.25
+      right_shoulder_yaw_joint: 0.54
+      right_elbow_joint: 1.00
+      right_wrist_roll_joint: -0.15
+    joints:
+      left_hip_pitch_joint:
+        default_position: -0.312
+        kp: 98.69604400525172
+        kd: 6.283185307
+        action_scale: 0.3799544386804864
+        position_min: -2.7925268
+        position_max: 2.7925268
+        torque_limit: 150.0
+      left_hip_roll_joint:
+        default_position: 0.0
+        kp: 98.69604400525172
+        kd: 6.283185307
+        action_scale: 0.3799544386804864
+        position_min: -0.5235988
+        position_max: 2.9670597
+        torque_limit: 150.0
+      left_hip_yaw_joint:
+        default_position: 0.0
+        kp: 98.69604400525172
+        kd: 6.283185307
+        action_scale: 0.3799544386804864
+        position_min: -2.7925268
+        position_max: 2.7925268
+        torque_limit: 150.0
+      left_knee_joint:
+        default_position: 0.669
+        kp: 98.69604400525172
+        kd: 6.283185307
+        action_scale: 0.3799544386804864
+        position_min: -0.0872665
+        position_max: 2.6179939
+        torque_limit: 150.0
+      left_ankle_pitch_joint:
+        default_position: -0.363
+        kp: 39.478417602100684
+        kd: 2.5132741228
+        action_scale: 0.5066059182406486
+        position_min: -0.8726646
+        position_max: 0.5235988
+        torque_limit: 80.0
+      left_ankle_roll_joint:
+        default_position: 0.0
+        kp: 39.478417602100684
+        kd: 2.5132741228
+        action_scale: 0.24063781116430807
+        position_min: -0.2617994
+        position_max: 0.2617994
+        torque_limit: 38.0
+      right_hip_pitch_joint:
+        default_position: -0.312
+        kp: 98.69604400525172
+        kd: 6.283185307
+        action_scale: 0.3799544386804864
+        position_min: -2.7925268
+        position_max: 2.7925268
+        torque_limit: 150.0
+      right_hip_roll_joint:
+        default_position: 0.0
+        kp: 98.69604400525172
+        kd: 6.283185307
+        action_scale: 0.3799544386804864
+        position_min: -2.9670597
+        position_max: 0.5235988
+        torque_limit: 150.0
+      right_hip_yaw_joint:
+        default_position: 0.0
+        kp: 98.69604400525172
+        kd: 6.283185307
+        action_scale: 0.3799544386804864
+        position_min: -2.7925268
+        position_max: 2.7925268
+        torque_limit: 150.0
+      right_knee_joint:
+        default_position: 0.669
+        kp: 98.69604400525172
+        kd: 6.283185307
+        action_scale: 0.3799544386804864
+        position_min: -0.0872665
+        position_max: 2.6179939
+        torque_limit: 150.0
+      right_ankle_pitch_joint:
+        default_position: -0.363
+        kp: 39.478417602100684
+        kd: 2.5132741228
+        action_scale: 0.5066059182406486
+        position_min: -0.8726646
+        position_max: 0.5235988
+        torque_limit: 80.0
+      right_ankle_roll_joint:
+        default_position: 0.0
+        kp: 39.478417602100684
+        kd: 2.5132741228
+        action_scale: 0.24063781116430807
+        position_min: -0.2617994
+        position_max: 0.2617994
+        torque_limit: 38.0
+      waist_yaw_joint:
+        default_position: 0.0
+        kp: 39.478417602100684
+        kd: 2.5132741228
+        action_scale: 0.949886096701216
+        position_min: -2.0071286
+        position_max: 3.577925
+        torque_limit: 150.0
+      waist_roll_joint:
+        default_position: 0.0
+        kp: 39.478417602100684
+        kd: 2.5132741228
+        action_scale: 0.886560356921135
+        position_min: -0.5235988
+        position_max: 0.5235988
+        torque_limit: 140.0
+      waist_pitch_joint:
+        default_position: 0.0
+        kp: 39.478417602100684
+        kd: 2.5132741228
+        action_scale: 0.712414572525912
+        position_min: -0.5235988
+        position_max: 0.5235988
+        torque_limit: 112.5
+      left_shoulder_pitch_joint:
+        default_position: 0.2
+        kp: 19.739208801050342
+        kd: 1.2566370614
+        action_scale: 0.5066059182406486
+        position_min: -3.577925
+        position_max: 2.0071286
+        torque_limit: 30.0
+      left_shoulder_roll_joint:
+        default_position: 0.2
+        kp: 19.739208801050342
+        kd: 1.2566370614
+        action_scale: 0.5066059182406486
+        position_min: -0.1745329
+        position_max: 3.577925
+        torque_limit: 30.0
+      left_shoulder_yaw_joint:
+        default_position: 0.0
+        kp: 19.739208801050342
+        kd: 1.2566370614
+        action_scale: 0.5066059182406486
+        position_min: -2.7925268
+        position_max: 2.7925268
+        torque_limit: 30.0
+      left_elbow_joint:
+        default_position: 0.6
+        kp: 19.739208801050342
+        kd: 1.2566370614
+        action_scale: 0.5066059182406486
+        position_min: -0.6108652
+        position_max: 2.0943951
+        torque_limit: 30.0
+      left_wrist_roll_joint:
+        default_position: 0.0
+        kp: 19.739208801050342
+        kd: 1.2566370614
+        action_scale: 0.5066059182406486
+        position_min: -2.7925268
+        position_max: 2.7925268
+        torque_limit: 30.0
+      right_shoulder_pitch_joint:
+        default_position: 0.2
+        kp: 19.739208801050342
+        kd: 1.2566370614
+        action_scale: 0.5066059182406486
+        position_min: -3.577925
+        position_max: 2.0071286
+        torque_limit: 30.0
+      right_shoulder_roll_joint:
+        default_position: -0.2
+        kp: 19.739208801050342
+        kd: 1.2566370614
+        action_scale: 0.5066059182406486
+        position_min: -3.577925
+        position_max: 0.1745329
+        torque_limit: 30.0
+      right_shoulder_yaw_joint:
+        default_position: 0.0
+        kp: 19.739208801050342
+        kd: 1.2566370614
+        action_scale: 0.5066059182406486
+        position_min: -2.7925268
+        position_max: 2.7925268
+        torque_limit: 30.0
+      right_elbow_joint:
+        default_position: 0.6
+        kp: 19.739208801050342
+        kd: 1.2566370614
+        action_scale: 0.5066059182406486
+        position_min: -0.6108652
+        position_max: 2.0943951
+        torque_limit: 30.0
+      right_wrist_roll_joint:
+        default_position: 0.0
+        kp: 19.739208801050342
+        kd: 1.2566370614
+        action_scale: 0.5066059182406486
+        position_min: -2.7925268
+        position_max: 2.7925268
+        torque_limit: 30.0
+    training_run: 2026-12-01_18-25-12
+    training_checkpoint: model_40000.pt
+    checkpoint_sha256: abe91fd3f78cbabec37d737592827793b740dcdabef26edc9d8c6afbf47f56a7
+    model_sha256: b7d6d3ba21e9fb9ad675e81f77870964f6971ef9a2e4c3878ee1306493e9d289
