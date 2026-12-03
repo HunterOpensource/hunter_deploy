@@ -53,6 +53,8 @@ private:
   int bus_idx_{0};
   std::optional<int> can_bitrate_;
   std::optional<double> can_sample_point_;
+  double mount_roll_cos_half_{1.0};
+  double mount_roll_sin_half_{0.0};
   bool configured_{false};
   bool active_{false};
 };

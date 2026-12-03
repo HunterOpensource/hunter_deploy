@@ -36,6 +36,7 @@
         <plugin>ec_imu_hardware/EcImuHardware</plugin>
         <param name="adapter_type">Ethercat</param>
         <param name="interface_name"/>
+        <param name="can_bitrate">500000</param>
       </hardware>
       <sensor name="imu_sensor">
         <param name="imu_idx">0</param>

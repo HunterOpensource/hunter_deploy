@@ -38,25 +38,30 @@ bool IsEthercatAdapter(const std::string& adapter_type) {
   return adapter_type == "Ethercat" || adapter_type == "EthercatIGH";
 }
 
-bool ConvertStatusToState(const encos::ImuStatus& status, std::array<double, kImuStateInterfaceCount>& state) {
+bool ConvertStatusToState(const encos::ImuStatus& status, const Eigen::Quaterniond& imu_from_body,
+                          std::array<double, kImuStateInterfaceCount>& state) {
   if (!status.quaternion || !status.angular_velocity || !status.acceleration) {
     return false;
   }
 
   Eigen::Quaterniond orientation{status.quaternion->qw, status.quaternion->qx, status.quaternion->qy,
                                  status.quaternion->qz};
+  // Compose the body pose in world coordinates and express local vectors in the body frame.
+  orientation = orientation * imu_from_body;
   const double norm = orientation.norm();
   if (!orientation.coeffs().allFinite() || !std::isfinite(norm) || norm <= kMinQuaternionNorm) {
     return false;
   }
   orientation.normalize();
 
+  const Eigen::Quaterniond body_from_imu = imu_from_body.conjugate();
+  const Eigen::Vector3d angular_velocity =
+      body_from_imu * Eigen::Vector3d{status.angular_velocity->x, status.angular_velocity->y,
+                                     status.angular_velocity->z} * kDegreesToRadians;
+  const Eigen::Vector3d acceleration =
+      body_from_imu * Eigen::Vector3d{status.acceleration->x, status.acceleration->y, status.acceleration->z};
   Eigen::Matrix<double, kImuStateInterfaceCount, 1> candidate;
-  candidate << orientation.x(), orientation.y(), orientation.z(), orientation.w(),
-      static_cast<double>(status.angular_velocity->x) * kDegreesToRadians,
-      static_cast<double>(status.angular_velocity->y) * kDegreesToRadians,
-      static_cast<double>(status.angular_velocity->z) * kDegreesToRadians, static_cast<double>(status.acceleration->x),
-      static_cast<double>(status.acceleration->y), static_cast<double>(status.acceleration->z);
+  candidate << orientation.coeffs(), angular_velocity, acceleration;
   if (!candidate.allFinite()) {
     return false;
   }
@@ -110,6 +115,21 @@ CallbackReturn EcImuHardware::on_init(const hardware_interface::HardwareInfo& in
         return CallbackReturn::ERROR;
       }
       can_sample_point_ = value;
+    }
+    mount_roll_cos_half_ = 1.0;
+    mount_roll_sin_half_ = 0.0;
+    const auto mount_roll = sensor.parameters.find("mount_roll_deg");
+    if (mount_roll != sensor.parameters.end()) {
+      std::size_t consumed = 0;
+      const double degrees = std::stod(mount_roll->second, &consumed);
+      if (consumed != mount_roll->second.size() || !std::isfinite(degrees)) {
+        RCLCPP_ERROR(logger_, "invalid IMU '%s' mount_roll_deg '%s': expected a finite angle in degrees",
+                     sensor_name_.c_str(), mount_roll->second.c_str());
+        return CallbackReturn::ERROR;
+      }
+      const double half_angle = degrees * (kDegreesToRadians / 2.0);
+      mount_roll_cos_half_ = std::cos(half_angle);
+      mount_roll_sin_half_ = std::sin(half_angle);
     }
     imu_idx_ = std::stoi(sensor.parameters.at("imu_idx"));
     slave_idx_ = 0;
@@ -221,7 +241,8 @@ bool EcImuHardware::RefreshState() {
   }
 
   std::array<double, kStateInterfaceCount> candidate{};
-  if (!ConvertStatusToState(imu_->GetStatus(), candidate)) {
+  const Eigen::Quaterniond imu_from_body{mount_roll_cos_half_, mount_roll_sin_half_, 0.0, 0.0};
+  if (!ConvertStatusToState(imu_->GetStatus(), imu_from_body, candidate)) {
     return false;
   }
 

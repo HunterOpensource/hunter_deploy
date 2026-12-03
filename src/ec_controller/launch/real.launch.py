@@ -79,6 +79,11 @@ def robot_description(robot, training_assets, description_dir, hardware, interfa
             if type(value) is not int or value < 0:
                 raise ValueError(f"{hardware}: imu.{key} must be a nonnegative integer")
             imu.find(f"sensor/param[@name='{key}']").text = str(value)
+    if "mount_roll_deg" in imu_config:
+        roll = imu_config["mount_roll_deg"]
+        if type(roll) not in (int, float):
+            raise ValueError(f"{hardware}: imu.mount_roll_deg must be a number in degrees")
+        ET.SubElement(imu.find("sensor"), "param", name="mount_roll_deg").text = str(roll)
     return ET.tostring(root, encoding="unicode"), hardware_names, coupled
 
 
@@ -266,7 +271,7 @@ def generate_launch_description():
         DeclareLaunchArgument("namespace", default_value="", description="ROS namespace for this robot"),
         DeclareLaunchArgument("training_assets", default_value="", description="Override the bundled training robot assets"),
         DeclareLaunchArgument("hardware", default_value="", description="Calibrated hardware control.json"),
-        DeclareLaunchArgument("interface", default_value="", description="Required joint EtherCAT interface"),
+        DeclareLaunchArgument("interface", default_value="enp86s0", description="Joint EtherCAT interface"),
         DeclareLaunchArgument("imu_interface", default_value="", description="IMU EtherCAT interface (defaults to interface)"),
         DeclareLaunchArgument("log_dir", default_value="", description="Hardware and controller log directory (defaults to ~/log/hunter130)"),
         DeclareLaunchArgument("amp_config", default_value="", description="amp.yaml exported from a training run"),

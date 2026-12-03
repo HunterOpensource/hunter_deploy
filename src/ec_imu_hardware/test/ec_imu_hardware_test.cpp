@@ -97,17 +97,6 @@ hardware_interface::HardwareInfo MakeCanHardwareInfo(const std::string& interfac
   return info;
 }
 
-void SetMountAngles(hardware_interface::ComponentInfo& sensor, const std::string& roll_deg,
-                    const std::string& pitch_deg, const std::string& yaw_deg) {
-  sensor.parameters["mount_roll_deg"] = roll_deg;
-  sensor.parameters["mount_pitch_deg"] = pitch_deg;
-  sensor.parameters["mount_yaw_deg"] = yaw_deg;
-}
-
-void SetMountAngles(hardware_interface::ComponentInfo& sensor, double roll_deg, double pitch_deg, double yaw_deg) {
-  SetMountAngles(sensor, std::to_string(roll_deg), std::to_string(pitch_deg), std::to_string(yaw_deg));
-}
-
 void WriteU16Le(std::array<std::uint8_t, 8>& target, std::size_t offset, std::uint16_t value) {
   target.at(offset) = static_cast<std::uint8_t>(value & 0xFFu);
   target.at(offset + 1) = static_cast<std::uint8_t>(value >> 8u);
@@ -158,7 +147,8 @@ void InjectCompleteImuFeedback(const std::string& interface_name, std::uint16_t 
   std::this_thread::sleep_for(kImuStatusSettleDelay);
 }
 
-void InjectUnitAxisMotion(const std::string& interface_name, std::size_t axis, std::uint16_t quaternion_x_raw = 32768) {
+void InjectUnitAxisMotion(const std::string& interface_name, std::size_t axis, std::uint16_t quaternion_x_raw = 32768,
+                          std::uint16_t quaternion_y_raw = 32768) {
   constexpr std::uint16_t kAccelerationZeroRaw = 32000;
   constexpr std::uint16_t kAccelerationOneRaw = 32100;
   constexpr std::uint32_t kAngularVelocityZeroRaw = 512000;
@@ -191,7 +181,7 @@ void InjectUnitAxisMotion(const std::string& interface_name, std::size_t axis, s
   std::array<std::uint8_t, 8> quaternion_data{};
   WriteU16Le(quaternion_data, 0, 65535);
   WriteU16Le(quaternion_data, 2, quaternion_x_raw);
-  WriteU16Le(quaternion_data, 4, 32768);
+  WriteU16Le(quaternion_data, 4, quaternion_y_raw);
   WriteU16Le(quaternion_data, 6, 32768);
 
   InjectRawMessage(interface_name, 0x0CF02D59, acceleration_data);
@@ -393,12 +383,10 @@ TEST(EcImuHardwareTest, NormalizesQuaternionFeedback) {
   EXPECT_NEAR(values.at(3), kSqrtHalf, 1.0e-3);
 }
 
-TEST(EcImuHardwareTest, IgnoresMountParametersAndPublishesRawSensorFrame) {
-  ScopedCanInterface can_interface{"ec_imu_hardware_test_mount_yaw"};
+TEST(EcImuHardwareTest, PublishesRawSensorFrameWithoutMountRoll) {
+  ScopedCanInterface can_interface{"ec_imu_hardware_test_raw_frame"};
   EcImuHardware hardware;
-  auto info = MakeCanHardwareInfo(can_interface.name());
-  SetMountAngles(info.sensors.front(), 0.0, 0.0, 90.0);
-  ASSERT_EQ(hardware.on_init(info), CallbackReturn::SUCCESS);
+  ASSERT_EQ(hardware.on_init(MakeCanHardwareInfo(can_interface.name())), CallbackReturn::SUCCESS);
   ASSERT_EQ(hardware.on_configure(rclcpp_lifecycle::State{}), CallbackReturn::SUCCESS);
 
   InjectIdentityOrientationWithXAxisMotion(can_interface.name());
@@ -415,6 +403,32 @@ TEST(EcImuHardwareTest, IgnoresMountParametersAndPublishesRawSensorFrame) {
   EXPECT_NEAR(values.at(6), 0.0, 1.0e-5);
   EXPECT_NEAR(values.at(7), 1.0, 1.0e-5);
   EXPECT_NEAR(values.at(8), 0.0, 1.0e-5);
+  EXPECT_NEAR(values.at(9), 0.0, 1.0e-5);
+}
+
+TEST(EcImuHardwareTest, AppliesHunterMountRollToPoseAndLocalVectors) {
+  ScopedCanInterface can_interface{"ec_imu_hardware_test_mount_roll"};
+  EcImuHardware hardware;
+  auto info = MakeCanHardwareInfo(can_interface.name());
+  info.sensors.front().parameters["mount_roll_deg"] = "-90";
+  ASSERT_EQ(hardware.on_init(info), CallbackReturn::SUCCESS);
+  ASSERT_EQ(hardware.on_configure(rclcpp_lifecycle::State{}), CallbackReturn::SUCCESS);
+
+  InjectUnitAxisMotion(can_interface.name(), kZAxis, 32768, 65535);
+  ASSERT_EQ(hardware.on_activate(rclcpp_lifecycle::State{}), CallbackReturn::SUCCESS);
+
+  const auto values = ReadStateValues(hardware.export_state_interfaces());
+  ASSERT_EQ(values.size(), kExpectedImuStateInterfaceNames.size());
+  // A +90-degree pitch composed with the -90-degree mounting roll gives this xyzw pose.
+  EXPECT_NEAR(values.at(0), -0.5, 1.0e-3);
+  EXPECT_NEAR(values.at(1), 0.5, 1.0e-3);
+  EXPECT_NEAR(values.at(2), 0.5, 1.0e-3);
+  EXPECT_NEAR(values.at(3), 0.5, 1.0e-3);
+  EXPECT_NEAR(values.at(4), 0.0, 1.0e-5);
+  EXPECT_NEAR(values.at(5), -kDegreesToRadians, 1.0e-5);
+  EXPECT_NEAR(values.at(6), 0.0, 1.0e-5);
+  EXPECT_NEAR(values.at(7), 0.0, 1.0e-5);
+  EXPECT_NEAR(values.at(8), -1.0, 1.0e-5);
   EXPECT_NEAR(values.at(9), 0.0, 1.0e-5);
 }
 

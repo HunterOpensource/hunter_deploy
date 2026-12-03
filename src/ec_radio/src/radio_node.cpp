@@ -13,7 +13,8 @@ public:
     owned_ctx_{new IoContext(2)},
     serial_driver_{new drivers::serial_driver::SerialDriver(*owned_ctx_)}
   {
-    const auto port = this->declare_parameter<std::string>("serial_port", "");
+    const auto port = this->declare_parameter<std::string>(
+      "serial_port", "/dev/serial/by-id/usb-1a86_USB_Serial-if00-port0");
     if (port.empty()) {
       throw std::invalid_argument("Specify the iBUS serial device with --ros-args -p serial_port:=<path>");
     }

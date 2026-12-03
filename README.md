@@ -53,7 +53,10 @@ sudo apt install -y \
 
 | 项目          | 核对内容                                                                                                                                   | 文件                                                                                                                                                                          |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| EtherCAT 网卡 | 用 `ip -br link` 确认机器人所接网卡，通过 `interface:=` 指定。IMU 默认共用该接口，可通过 `imu_interface:=` 或硬件 JSON 单独指定。 | [real.launch.py](src/ec_controller/launch/real.launch.py) |
+| EtherCAT 网卡 | 默认使用本机的 `enp86s0`。更换电脑或网卡时，用 `ip -br link` 确认并通过 `interface:=` 覆盖。IMU 默认共用该接口，可通过 `imu_interface:=` 或硬件 JSON 单独指定。 | [real.launch.py](src/ec_controller/launch/real.launch.py) |
+| IMU CAN 总线 | 波特率为 `500000` bit/s，默认使用 EtherCAT 从站 0 的 CAN 总线 7。 | [ros2_control.xacro](src/ec_description/urdf/ros2_control.xacro) |
+| IMU 安装角 | 随附的 Hunter130 25DoF 实机配置将 `imu.mount_roll_deg` 设为 `-90`，把姿态、角速度和加速度转换到骨盆坐标系。 | [control.json](src/ec_description/config/control.json) |
+| 遥控器串口 | 默认使用本机的 `/dev/serial/by-id/usb-1a86_USB_Serial-if00-port0`（当前对应 `/dev/ttyUSB0`），波特率 `115200`。可通过 `serial_port` 和 `baud_rate` 覆盖。 | [radio_node.cpp](src/ec_radio/src/radio_node.cpp) |
 | 关节映射      | 对照实机核对总线、电机 ID、转动方向和标定参数。仓库内的映射对应 Hunter130 25DoF，其他型号使用各自实机标定的映射。                           | [control.json](src/ec_description/config/control.json)                                                                                                                         |
 | 日志目录      | 默认写入运行账号的 `~/log/hunter130`。启用命名空间时按命名空间分目录，使用 `log_dir:=` 可同时指定硬件和策略日志目录。 | [real.launch.py](src/ec_controller/launch/real.launch.py) |
 
@@ -74,8 +77,7 @@ colcon build --symlink-install --cmake-args -DBUILD_TESTING=OFF
 
 ```bash
 source install/setup.bash
-read -r -p 'EtherCAT 网卡名 ' ethercat_interface
-ros2 launch ec_controller real.launch.py interface:="$ethercat_interface"
+ros2 launch ec_controller real.launch.py
 ```
 
 启动时按 `robot` 加载对应的 AMP 和 GenCoord SuperMimic。三套 SuperMimic 都来自完成 100,000 步训练后的最终权重，CH6 默认播放各自训练中的 `dance1_subject1`。
@@ -128,14 +130,13 @@ GenCoord Mimic 通过 `nav_msgs/msg/Odometry` 读取骨盆状态。`pose.pose.po
   --output-dir /path/to/bundles/hunter130s/mimic
 ```
 
-将导出目录放到机器人电脑上。启动时默认加载 [随仓库安装的训练资产](src/ec_description/robots)。`training_assets` 可覆盖为 AMP 的 `src/assets/robots` 或 mjlab 的 `src/mjlab/asset_zoo/robots`。`hardware` 指向对应实机的电机映射 JSON，关节集合必须与训练机型一致。JSON 可通过顶层 `imu` 设置 `imu_idx`、`bus_idx`、`slave_idx` 和 `interface_name`。
+将导出目录放到机器人电脑上。启动时默认加载 [随仓库安装的训练资产](src/ec_description/robots)。`training_assets` 可覆盖为 AMP 的 `src/assets/robots` 或 mjlab 的 `src/mjlab/asset_zoo/robots`。`hardware` 指向对应实机的电机映射 JSON，关节集合必须与训练机型一致。JSON 可通过顶层 `imu` 设置 `imu_idx`、`bus_idx`、`slave_idx`、`interface_name` 和 `mount_roll_deg`（省略时为 0°）。
 
 ```bash
 source install/setup.bash
-read -r -p 'EtherCAT 网卡名 ' ethercat_interface
 ros2 launch ec_controller real.launch.py \
   robot:=hunter130s namespace:=hunter130s_01 \
-  hardware:=/path/to/hunter130s/control.json interface:="$ethercat_interface" \
+  hardware:=/path/to/hunter130s/control.json \
   amp_config:=/path/to/bundles/hunter130s/amp/amp.yaml \
   mimic_config:=/path/to/bundles/hunter130s/mimic/mimic.yaml
 ```
@@ -144,13 +145,14 @@ ros2 launch ec_controller real.launch.py \
 
 ### 启动遥控器
 
-通过 `serial_port` 指定 iBUS 接收机的串口设备，默认波特率为 `115200`。
+默认使用本机 iBUS 接收机的固定设备路径 `/dev/serial/by-id/usb-1a86_USB_Serial-if00-port0`（当前对应 `/dev/ttyUSB0`），波特率为 `115200`。使用固定路径可避免串口编号变化影响启动。
 
 ```bash
 source install/setup.bash
-read -r -p 'iBUS 串口设备路径 ' radio_device
-ros2 run ec_radio radio_node --ros-args -p serial_port:="$radio_device" -p baud_rate:=115200
+ros2 run ec_radio radio_node
 ```
+
+更换接收机或串口时，可用 `ros2 run ec_radio radio_node --ros-args -p serial_port:=/dev/ttyUSB1 -p baud_rate:=115200` 覆盖默认值。
 
 使用命名空间启动机器人时，给遥控器节点传入相同的命名空间，例如在 `--ros-args` 后添加 `-r __ns:=/hunter130s_01`。
 
@@ -177,7 +179,7 @@ ros2 run ec_radio radio_node --ros-args -p serial_port:="$radio_device" -p baud_
 临时更换 CH6 动作时，在终端 1 使用下面的启动命令，传入与 Mimic 关节顺序一致的 50 Hz 动作 CSV。默认动作由所选 [mimic.yaml](src/ec_controller/config/policy/hunter130_25dof/mimic.yaml) 的 `mimic_controller.ros__parameters.motion_path` 指定。
 
 ```bash
-ros2 launch ec_controller real.launch.py interface:="$ethercat_interface" motion:="/绝对路径/动作.csv"
+ros2 launch ec_controller real.launch.py motion:="/绝对路径/动作.csv"
 ```
 
 策略包内的动作相对路径以策略 YAML 所在目录为基准。
