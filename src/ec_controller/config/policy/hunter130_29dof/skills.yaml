@@ -1,0 +1,58 @@
+mimic_controller:
+  ros__parameters:
+    joints: [left_hip_pitch_joint, left_hip_roll_joint, left_hip_yaw_joint, left_knee_joint, left_ankle_pitch_joint,
+      left_ankle_roll_joint, right_hip_pitch_joint, right_hip_roll_joint, right_hip_yaw_joint, right_knee_joint,
+      right_ankle_pitch_joint, right_ankle_roll_joint, waist_yaw_joint, waist_roll_joint, waist_pitch_joint, left_shoulder_pitch_joint,
+      left_shoulder_roll_joint, left_shoulder_yaw_joint, left_elbow_joint, left_wrist_roll_joint, left_wrist_pitch_joint,
+      left_wrist_yaw_joint, right_shoulder_pitch_joint, right_shoulder_roll_joint, right_shoulder_yaw_joint, right_elbow_joint,
+      right_wrist_roll_joint, right_wrist_pitch_joint, right_wrist_yaw_joint]
+    policy_path: skills.onnx
+    motion_path: motions/taichi_1.csv
+    imu_pitch_offset_deg: 0.0
+    stand_before_duration: 0.0
+    activation_duration: 0.0
+    preparation_duration: 1.0
+    return_duration: 1.2
+    start_position_tolerance: 0.35
+mimic_model:
+  ros__parameters:
+    schema_version: 3
+    model_type: supermimic
+    robot: hunter130_29dof
+    training_task: SuperMimic-GenCoord-Hunter130-29DoF
+    joint_names: [left_hip_pitch_joint, left_hip_roll_joint, left_hip_yaw_joint, left_knee_joint, left_ankle_pitch_joint,
+      left_ankle_roll_joint, right_hip_pitch_joint, right_hip_roll_joint, right_hip_yaw_joint, right_knee_joint,
+      right_ankle_pitch_joint, right_ankle_roll_joint, waist_yaw_joint, waist_roll_joint, waist_pitch_joint, left_shoulder_pitch_joint,
+      left_shoulder_roll_joint, left_shoulder_yaw_joint, left_elbow_joint, left_wrist_roll_joint, left_wrist_pitch_joint,
+      left_wrist_yaw_joint, right_shoulder_pitch_joint, right_shoulder_roll_joint, right_shoulder_yaw_joint, right_elbow_joint,
+      right_wrist_roll_joint, right_wrist_pitch_joint, right_wrist_yaw_joint]
+    joint_count: 29
+    kp: [98.696, 98.696, 98.696, 98.696, 39.478, 39.478, 98.696, 98.696, 98.696, 98.696, 39.478, 39.478, 39.478,
+      39.478, 39.478, 19.739, 19.739, 19.739, 19.739, 19.739, 19.739, 19.739, 19.739, 19.739, 19.739, 19.739, 19.739,
+      19.739, 19.739]
+    kd: [6.283, 6.283, 6.283, 6.283, 2.513, 2.513, 6.283, 6.283, 6.283, 6.283, 2.513, 2.513, 2.513, 2.513, 2.513,
+      1.257, 1.257, 1.257, 1.257, 1.257, 1.257, 1.257, 1.257, 1.257, 1.257, 1.257, 1.257, 1.257, 1.257]
+    stand_position: [-0.312, 0.0, 0.0, 0.669, -0.363, 0.0, -0.312, 0.0, 0.0, 0.669, -0.363, 0.0, 0.0, 0.0, 0.0,
+      0.2, 0.2, 0.0, 0.6, 0.0, 0.0, 0.0, 0.2, -0.2, 0.0, 0.6, 0.0, 0.0, 0.0]
+    stand_height: 0.651
+    lower: [-2.7925268, -0.5235988, -2.7925268, -0.0872665, -0.8726646, -0.2617994, -2.7925268, -2.9670597, -2.7925268,
+      -0.0872665, -0.8726646, -0.2617994, -2.0071286, -0.5235988, -0.5235988, -3.577925, -0.1745329, -2.7925268,
+      -0.6108652, -2.87979326579, -0.261799387799, -1.57079632679, -3.577925, -3.577925, -2.7925268, -0.6108652,
+      -2.87979326579, -0.261799387799, -1.57079632679]
+    upper: [2.7925268, 2.9670597, 2.7925268, 2.6179939, 0.5235988, 0.2617994, 2.7925268, 0.5235988, 2.7925268, 2.6179939,
+      0.5235988, 0.2617994, 3.577925, 0.5235988, 0.5235988, 2.0071286, 3.577925, 2.7925268, 2.0943951, 2.87979326579,
+      0.785398163397, 1.57079632679, 2.0071286, 0.1745329, 2.7925268, 2.0943951, 2.87979326579, 0.785398163397,
+      1.57079632679]
+    action_scale: [0.38, 0.38, 0.38, 0.38, 0.507, 0.241, 0.38, 0.38, 0.38, 0.38, 0.507, 0.241, 0.95, 0.887, 0.712,
+      0.507, 0.507, 0.507, 0.507, 0.507, 0.127, 0.127, 0.507, 0.507, 0.507, 0.507, 0.507, 0.127, 0.127]
+    policy_dt: 0.02
+    history_frames: 1
+    input_size: 93
+    goal_size: 640
+    reference_frames: 10
+    reference_stride: 2
+    training_steps: 314230
+    checkpoint_sha256: 12154face05171bddbeb31d08cf9e099aac318471625d58fc1e44cd61f69444a
+    reference_source: taichi_1.npz
+    model_sha256: 8afd21544792ddc253edb82b329583c2f170c59e03c234a61481c0665aa505ac
+    training_run: skills-25000-20261213-144421-hunter130_29dof
