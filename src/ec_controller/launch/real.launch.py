@@ -134,7 +134,7 @@ def launch_setup(context):
     if arg("hardware"):
         hardware = Path(arg("hardware")).expanduser().resolve(strict=True)
     elif robot == DEFAULT_ROBOT:
-        hardware = description_dir / "config/control.json"
+        hardware = description_dir / "config/control_v3.json"
     else:
         raise ValueError(f"{robot} requires its real motor mapping via hardware:=...")
     configured_log_dir = arg("log_dir")

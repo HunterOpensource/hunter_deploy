@@ -24,12 +24,23 @@ source install/setup.bash
 
 ## 3. 日常启动
 
-启动前核对 [control.json](src/ec_description/config/control.json) 的电机映射、标定和 IMU 安装角；用 `ip -br link` 确认网卡，若不是 `enp86s0`，在控制器命令末尾加 `interface:=实际网卡名`。其他机型加 `robot:=hunter130_29dof` 或 `robot:=hunter130s`，并传入对应的 `hardware:=/path/to/control.json`。
+启动前核对 [control_v3.json](src/ec_description/config/control_v3.json) 的电机映射、标定和 IMU 安装角；用 `ip -br link` 确认网卡，若不是 `enp86s0`，在控制器命令末尾加 `interface:=实际网卡名`。其他机型加 `robot:=hunter130_29dof` 或 `robot:=hunter130s`，并传入对应的 `hardware:=/path/to/control.json`。
+
+Hunter130 25DoF 有三个硬件版本，关节顺序和电机映射相同，差异只在 IMU 总线和腰 yaw 的总线归属。默认是 v3；用别的版本时改传对应预设（预设只改这两处，标定值仍需按机器核对）：
+
+| 版本 | 预设 | IMU 总线 | IMU 波特率 | 腰 yaw 总线 |
+| --- | --- | --- | --- | --- |
+| v1 | [control_v1.json](src/ec_description/config/control_v1.json) | bus7 | 500k（在 `adapters.extend` 显式配置） | bus2 |
+| v2 | [control_v2.json](src/ec_description/config/control_v2.json) | bus0 | 1M（bus0 仲裁段，随电机 CANFD） | bus2 |
+| v3（默认） | [control_v3.json](src/ec_description/config/control_v3.json) | bus0 | 1M | bus1（右腿） |
+
+v3 把腰 yaw 电机接在右腿总线上，`busId` 改为 1，`motorId` 仍是 13。
 
 ```bash
 # 终端 1 启动控制器
 source install/setup.bash
 ros2 launch ec_controller real.launch.py
+# 其他硬件版本追加：hardware:=/path/to/control_v1.json
 ```
 
 ```bash
