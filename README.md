@@ -27,7 +27,7 @@ source install/setup.bash
 Before starting, verify the motor mapping, calibration, and IMU mounting angles for the selected configuration. The IMU defaults to bus0 if the hardware configuration omits `imu.bus_idx`. Check the network interface with `ip -br link`. If it differs from `enp86s0`, append `interface:=<actual name>` to the controller command.
 
 - **Hunter130 25DoF** defaults to HDV3. For HDV1 or HDV2, select the matching preset below with `hardware:=<path>`.
-- **Hunter130S** loads [hunter130s.json](src/ec_description/config/hunter130s.json) automatically with `robot:=hunter130s`. The joint adapter in this file uses a fixed `enp86s0` interface. If you change interfaces, also update `adapters[0].name`. The IMU uses bus0 with no roll compensation.
+- **Hunter130S** loads [hunter130s.json](src/ec_description/config/hunter130s.json) automatically with `robot:=hunter130s`. The joint adapter in this file uses a fixed `enp86s0` interface. If you change interfaces, also update `adapters[0].name`. The IMU uses bus0 and has the same mounting orientation as the Hunter130. The driver applies a −90° roll correction (`mount_roll_deg: -90`).
 - **Hunter130 29DoF** requires both `robot:=hunter130_29dof` and `hardware:=<path>` pointing to its motor mapping.
 
 The three Hunter130 25DoF revisions share the same joint order and motor IDs. They differ in which buses carry the IMU and waist yaw motor.

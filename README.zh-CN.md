@@ -27,7 +27,7 @@ source install/setup.bash
 启动前核对所选配置的电机映射、标定和 IMU 安装角。硬件配置未指定 `imu.bus_idx` 时，IMU 默认使用 bus0。用 `ip -br link` 确认网卡，若不是 `enp86s0`，在控制器命令末尾加 `interface:=实际网卡名`。
 
 - **Hunter130 25DoF** 默认使用 HDV3。HDV1 和 HDV2 通过 `hardware:=配置文件路径` 选择下表中的预设。
-- **Hunter130S** 在命令末尾加 `robot:=hunter130s`，自动加载 [hunter130s.json](src/ec_description/config/hunter130s.json)。该文件的关节网卡固定为 `enp86s0`，换网卡时还需修改 `adapters[0].name`。IMU 使用 bus0，不做横滚角补偿。
+- **Hunter130S** 在命令末尾加 `robot:=hunter130s`，自动加载 [hunter130s.json](src/ec_description/config/hunter130s.json)。该文件的关节网卡固定为 `enp86s0`，换网卡时还需修改 `adapters[0].name`。IMU 使用 bus0，安装方向与 Hunter130 相同，驱动按 `mount_roll_deg: -90` 补偿横滚角。
 - **Hunter130 29DoF** 需同时指定 `robot:=hunter130_29dof` 和 `hardware:=对应配置文件路径`。
 
 Hunter130 25DoF 的三个版本关节顺序和电机编号相同，区别在于 IMU 和腰 yaw 电机所在的总线。

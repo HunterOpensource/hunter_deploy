@@ -1,5 +1,6 @@
 {
   "imu": {
+    "mount_roll_deg": -90,
     "bus_idx": 0
   },
   "adapters": [
