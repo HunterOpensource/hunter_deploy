@@ -5,8 +5,8 @@
   },
   "adapters": [
     {
-      "type": "Ethercat",
-      "name": "enp86s0"
+      "type": "plugin-replace-me-0",
+      "name": "enx-replace-me-0"
     }
   ],
   "joints": [
