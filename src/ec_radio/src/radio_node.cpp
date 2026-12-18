@@ -1,73 +1,91 @@
 #include <rclcpp/rclcpp.hpp>
-#include <serial_driver/serial_driver.hpp>
+#include <serial_driver/serial_port.hpp>
 #include <ec_radio/msg/radio.hpp>
 
 #include <algorithm>
 #include <array>
+#include <filesystem>
+#include <memory>
 #include <stdexcept>
+#include <string>
+#include <system_error>
+#include <vector>
 
 using namespace std::chrono_literals;
 
 class RadioBridgeNode : public rclcpp::Node {
 public:
   RadioBridgeNode()
-  : Node("radio_node"),
-    owned_ctx_{new IoContext(2)},
-    serial_driver_{new drivers::serial_driver::SerialDriver(*owned_ctx_)}
+  : Node("radio_node")
   {
-    const auto port = this->declare_parameter<std::string>(
-      "serial_port", "/dev/serial/by-id/usb-1a86_USB_Serial-if00-port0");
+    const auto port = this->declare_parameter<std::string>("serial_port", "auto");
     if (port.empty()) {
       throw std::invalid_argument("Specify the iBUS serial device with --ros-args -p serial_port:=<path>");
     }
-    this->declare_parameter<int>("baud_rate", 115200);
-
-    pub_ = this->create_publisher<ec_radio::msg::Radio>("radio", 10);
-
-    reconnect_timer_ = this->create_wall_timer(1s, [this]() {
-          if (!serial_driver_->port()->is_open()) {
-            try {
-              serial_driver_->port()->open();
-              RCLCPP_INFO(this->get_logger(), "Reconnected");
-              start_receive();
-            } catch (const std::exception & e) {
-              RCLCPP_WARN(this->get_logger(), "Reconnect failed: %s", e.what());
-            }
-          }
-    });
-
-    open_port(port);
-  }
-
-private:
-  void open_port(const std::string & port)
-  {
-    int baud = this->get_parameter("baud_rate").as_int();
-
-    drivers::serial_driver::SerialPortConfig config(baud,
+    const auto baud = this->declare_parameter<int>("baud_rate", 115200);
+    const drivers::serial_driver::SerialPortConfig config(baud,
       drivers::serial_driver::FlowControl::NONE,
       drivers::serial_driver::Parity::NONE,
       drivers::serial_driver::StopBits::ONE);
 
-    try {
-      serial_driver_->init_port(port, config);
-      serial_driver_->port()->open();
-      RCLCPP_INFO(this->get_logger(), "Opened %s @ %d baud", port.c_str(), baud);
-      start_receive();
-    } catch (const std::exception & e) {
-      RCLCPP_ERROR(this->get_logger(), "Open failed: %s", e.what());
+    std::vector<std::string> paths{port};
+    if (port == "auto") {
+      paths = {
+        "/dev/serial/by-id/usb-1a86_USB_Serial-if00-port0",
+        "/dev/serial/by-id/usb-1a86_USB2.0-Serial-if00-port0"
+      };
     }
+    for (const auto & path : paths) {
+      ports_.push_back(std::make_unique<drivers::serial_driver::SerialPort>(io_, path, config));
+    }
+
+    pub_ = this->create_publisher<ec_radio::msg::Radio>("radio", 10);
+    // Serialize port changes with the receive callback on the I/O thread.
+    const auto connect = [this]() {
+        io_.post([this]() {connect_if_needed();});
+      };
+    reconnect_timer_ = this->create_wall_timer(1s, connect);
+    connect();
   }
 
-  void start_receive()
+  ~RadioBridgeNode() override
   {
-    try {
-      serial_driver_->port()->async_receive(
-        std::bind(&RadioBridgeNode::on_receive, this, std::placeholders::_1,
-        std::placeholders::_2));
-    } catch (...) {
-      try {serial_driver_->port()->close();} catch (...) {}
+    io_.waitForExit();
+  }
+
+private:
+  void connect_if_needed()
+  {
+    for (const auto & port : ports_) {
+      if (port->is_open()) {
+        // The driver can leave the descriptor open after USB removal.
+        std::error_code error;
+        if (std::filesystem::exists(port->device_name(), error) || error) {
+          return;
+        }
+        port->close();
+      }
     }
+
+    std::string errors;
+    for (const auto & port : ports_) {
+      try {
+        port->open();
+        rx_buf_.clear();
+        // serial_driver continues reading until an error or close.
+        port->async_receive([this](const auto & data, size_t len) {on_receive(data, len);});
+        RCLCPP_INFO(this->get_logger(), "Opened %s @ %u baud", port->device_name().c_str(),
+                    port->serial_port_config().get_baud_rate());
+        return;
+      } catch (const std::exception & e) {
+        if (port->is_open()) {
+          port->close();
+        }
+        errors += port->device_name() + ": " + e.what() + "\n";
+      }
+    }
+    RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 5000,
+                         "Cannot open iBUS serial port, retrying every second:\n%s", errors.c_str());
   }
 
   void on_receive(const std::vector<uint8_t> & data, const size_t & len)
@@ -117,11 +135,10 @@ private:
     }
 
     rx_buf_.erase(rx_buf_.begin(), rx_buf_.begin() + consumed);
-    start_receive();
   }
 
-  std::unique_ptr<IoContext> owned_ctx_;
-  std::unique_ptr<drivers::serial_driver::SerialDriver> serial_driver_;
+  IoContext io_{1};
+  std::vector<std::unique_ptr<drivers::serial_driver::SerialPort>> ports_;
   rclcpp::Publisher<ec_radio::msg::Radio>::SharedPtr pub_;
   rclcpp::TimerBase::SharedPtr reconnect_timer_;
   std::vector<uint8_t> rx_buf_;

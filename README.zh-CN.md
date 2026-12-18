@@ -53,6 +53,8 @@ source install/setup.bash
 ros2 run ec_radio radio_node
 ```
 
+遥控器节点默认按顺序尝试打开 `/dev/serial/by-id/` 下的 `usb-1a86_USB_Serial-if00-port0` 和 `usb-1a86_USB2.0-Serial-if00-port0`。如果都打不开，节点每秒重试一次。要固定使用某个串口，可在命令末尾加 `--ros-args -p serial_port:=/dev/ttyUSB0`。运行用户需要有该串口的读写权限。
+
 ## 4. 遥控操作
 
 按顺序切换，每次只选一个模式；CH4–CH6 全松开回到阻尼模式。

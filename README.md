@@ -53,6 +53,8 @@ source install/setup.bash
 ros2 run ec_radio radio_node
 ```
 
+By default, the radio node tries `usb-1a86_USB_Serial-if00-port0` followed by `usb-1a86_USB2.0-Serial-if00-port0` under `/dev/serial/by-id/`. If neither opens, it retries every second. To use only one port, append `--ros-args -p serial_port:=/dev/ttyUSB0`. The user running the node needs read and write access to the port.
+
 ## 4. Radio control
 
 Switch modes in order, one at a time; releasing CH4–CH6 returns to damping mode.
