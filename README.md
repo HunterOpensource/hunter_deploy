@@ -24,23 +24,27 @@ source install/setup.bash
 
 ## 3. Daily startup
 
-Before starting, verify the motor mapping, calibration, and IMU mounting angles in [control_v3.json](src/ec_description/config/control_v3.json). Check the network interface with `ip -br link`; if it is not `enp86s0`, append `interface:=<actual name>` to the controller command. For other robots, add `robot:=hunter130_29dof` or `robot:=hunter130s` together with the matching `hardware:=/path/to/control.json`.
+Before starting, verify the motor mapping, calibration, and IMU mounting angles for the selected configuration. The IMU defaults to bus0 if the hardware configuration omits `imu.bus_idx`. Check the network interface with `ip -br link`. If it differs from `enp86s0`, append `interface:=<actual name>` to the controller command.
 
-Hunter130 25DoF ships in three hardware revisions. They share the joint order and motor mapping; the only differences are the IMU bus and which bus carries the waist yaw motor. v3 is the default; for another revision pass the matching preset (the presets change exactly those two things — calibration still has to be verified per machine):
+- **Hunter130 25DoF** defaults to HDV3. For HDV1 or HDV2, select the matching preset below with `hardware:=<path>`.
+- **Hunter130S** loads [hunter130s.json](src/ec_description/config/hunter130s.json) automatically with `robot:=hunter130s`. The joint adapter in this file uses a fixed `enp86s0` interface. If you change interfaces, also update `adapters[0].name`. The IMU uses bus0 with no roll compensation.
+- **Hunter130 29DoF** requires both `robot:=hunter130_29dof` and `hardware:=<path>` pointing to its motor mapping.
+
+The three Hunter130 25DoF revisions share the same joint order and motor IDs. They differ in which buses carry the IMU and waist yaw motor.
 
 | Revision | Preset | IMU bus | IMU baud | Waist yaw bus |
 | --- | --- | --- | --- | --- |
-| v1 | [control_v1.json](src/ec_description/config/control_v1.json) | bus7 | 500k (set explicitly in `adapters.extend`) | bus2 |
-| v2 | [control_v2.json](src/ec_description/config/control_v2.json) | bus0 | 1M (bus0 arbitration rate, shared with the CANFD motors) | bus2 |
-| v3 (default) | [control_v3.json](src/ec_description/config/control_v3.json) | bus0 | 1M | bus1 (right leg) |
+| HDV1 | [hunter130_hdv1.json](src/ec_description/config/hunter130_hdv1.json) | bus7 | 500k (set explicitly in `adapters.extend`) | bus2 |
+| HDV2 | [hunter130_hdv2.json](src/ec_description/config/hunter130_hdv2.json) | bus0 | 1M (bus0 arbitration rate, shared with the CANFD motors) | bus2 |
+| HDV3 (default) | [hunter130_hdv3.json](src/ec_description/config/hunter130_hdv3.json) | bus0 | 1M | bus1 (right leg) |
 
-On v3 the waist yaw motor is wired onto the right-leg bus: its `busId` becomes 1 while `motorId` stays 13.
+On HDV3 the waist yaw motor uses the right-leg bus with `busId` 1 and the same `motorId` 13.
 
 ```bash
 # Terminal 1 — controller
 source install/setup.bash
 ros2 launch ec_controller real.launch.py
-# For another hardware revision append: hardware:=/path/to/control_v1.json
+# For HDV1, run from hunter_deploy and append hardware:=src/ec_description/config/hunter130_hdv1.json
 ```
 
 ```bash

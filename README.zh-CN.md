@@ -24,23 +24,27 @@ source install/setup.bash
 
 ## 3. 日常启动
 
-启动前核对 [control_v3.json](src/ec_description/config/control_v3.json) 的电机映射、标定和 IMU 安装角；用 `ip -br link` 确认网卡，若不是 `enp86s0`，在控制器命令末尾加 `interface:=实际网卡名`。其他机型加 `robot:=hunter130_29dof` 或 `robot:=hunter130s`，并传入对应的 `hardware:=/path/to/control.json`。
+启动前核对所选配置的电机映射、标定和 IMU 安装角。硬件配置未指定 `imu.bus_idx` 时，IMU 默认使用 bus0。用 `ip -br link` 确认网卡，若不是 `enp86s0`，在控制器命令末尾加 `interface:=实际网卡名`。
 
-Hunter130 25DoF 有三个硬件版本，关节顺序和电机映射相同，差异只在 IMU 总线和腰 yaw 的总线归属。默认是 v3；用别的版本时改传对应预设（预设只改这两处，标定值仍需按机器核对）：
+- **Hunter130 25DoF** 默认使用 HDV3。HDV1 和 HDV2 通过 `hardware:=配置文件路径` 选择下表中的预设。
+- **Hunter130S** 在命令末尾加 `robot:=hunter130s`，自动加载 [hunter130s.json](src/ec_description/config/hunter130s.json)。该文件的关节网卡固定为 `enp86s0`，换网卡时还需修改 `adapters[0].name`。IMU 使用 bus0，不做横滚角补偿。
+- **Hunter130 29DoF** 需同时指定 `robot:=hunter130_29dof` 和 `hardware:=对应配置文件路径`。
+
+Hunter130 25DoF 的三个版本关节顺序和电机编号相同，区别在于 IMU 和腰 yaw 电机所在的总线。
 
 | 版本 | 预设 | IMU 总线 | IMU 波特率 | 腰 yaw 总线 |
 | --- | --- | --- | --- | --- |
-| v1 | [control_v1.json](src/ec_description/config/control_v1.json) | bus7 | 500k（在 `adapters.extend` 显式配置） | bus2 |
-| v2 | [control_v2.json](src/ec_description/config/control_v2.json) | bus0 | 1M（bus0 仲裁段，随电机 CANFD） | bus2 |
-| v3（默认） | [control_v3.json](src/ec_description/config/control_v3.json) | bus0 | 1M | bus1（右腿） |
+| HDV1 | [hunter130_hdv1.json](src/ec_description/config/hunter130_hdv1.json) | bus7 | 500k（在 `adapters.extend` 显式配置） | bus2 |
+| HDV2 | [hunter130_hdv2.json](src/ec_description/config/hunter130_hdv2.json) | bus0 | 1M（bus0 仲裁段，随电机 CANFD） | bus2 |
+| HDV3（默认） | [hunter130_hdv3.json](src/ec_description/config/hunter130_hdv3.json) | bus0 | 1M | bus1（右腿） |
 
-v3 把腰 yaw 电机接在右腿总线上，`busId` 改为 1，`motorId` 仍是 13。
+HDV3 把腰 yaw 电机接在右腿总线上，`busId` 改为 1，`motorId` 仍是 13。
 
 ```bash
 # 终端 1 启动控制器
 source install/setup.bash
 ros2 launch ec_controller real.launch.py
-# 其他硬件版本追加：hardware:=/path/to/control_v1.json
+# 从 hunter_deploy 目录启动 HDV1 时，在上面的命令末尾加 hardware:=src/ec_description/config/hunter130_hdv1.json
 ```
 
 ```bash

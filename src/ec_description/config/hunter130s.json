@@ -1,11 +1,11 @@
 {
   "imu": {
-    "mount_roll_deg": -90
+    "bus_idx": 0
   },
   "adapters": [
     {
-      "type": "plugin-replace-me-0",
-      "name": "enx-replace-me-0"
+      "type": "Ethercat",
+      "name": "enp86s0"
     }
   ],
   "joints": [
@@ -15,9 +15,7 @@
       "config": {
         "reverse": false,
         "motorParams": {
-          "canfd": true,
-          "adapterId": "enx-replace-me-0",
-          "adapterType": "plugin-replace-me-0",
+          "adapterId": 0,
           "busId": 0,
           "motorId": 1,
           "initParam": {
@@ -25,11 +23,11 @@
           }
         },
         "limit": {
-          "min": -2.7925268,
-          "max": 2.7925268
+          "min": -2.87979326579064,
+          "max": 2.87979326579064
         },
-        "maxSpd": 27.75,
-        "maxTor": 150
+        "maxSpd": 27.64601535,
+        "maxTor": 160
       }
     },
     {
@@ -38,9 +36,7 @@
       "config": {
         "reverse": false,
         "motorParams": {
-          "canfd": true,
-          "adapterId": "enx-replace-me-0",
-          "adapterType": "plugin-replace-me-0",
+          "adapterId": 0,
           "busId": 0,
           "motorId": 2,
           "initParam": {
@@ -48,11 +44,11 @@
           }
         },
         "limit": {
-          "min": -0.5235988,
-          "max": 2.9670597
+          "min": -0.5235987755982988,
+          "max": 2.9670597283903604
         },
-        "maxSpd": 27.75,
-        "maxTor": 150
+        "maxSpd": 27.64601535,
+        "maxTor": 160
       }
     },
     {
@@ -61,9 +57,7 @@
       "config": {
         "reverse": true,
         "motorParams": {
-          "canfd": true,
-          "adapterId": "enx-replace-me-0",
-          "adapterType": "plugin-replace-me-0",
+          "adapterId": 0,
           "busId": 0,
           "motorId": 3,
           "initParam": {
@@ -71,11 +65,11 @@
           }
         },
         "limit": {
-          "min": -2.7925268,
-          "max": 2.7925268
+          "min": -2.8797932657906435,
+          "max": 2.8797932657906435
         },
-        "maxSpd": 27.75,
-        "maxTor": 150
+        "maxSpd": 27.64601535,
+        "maxTor": 160
       }
     },
     {
@@ -84,9 +78,7 @@
       "config": {
         "reverse": false,
         "motorParams": {
-          "canfd": true,
-          "adapterId": "enx-replace-me-0",
-          "adapterType": "plugin-replace-me-0",
+          "adapterId": 0,
           "busId": 0,
           "motorId": 4,
           "initParam": {
@@ -94,11 +86,11 @@
           }
         },
         "limit": {
-          "min": -0.0872665,
-          "max": 2.6179939
+          "min": -0.08726646259971647,
+          "max": 2.6179938779914944
         },
-        "maxSpd": 27.75,
-        "maxTor": 150
+        "maxSpd": 27.64601535,
+        "maxTor": 160
       }
     },
     {
@@ -108,29 +100,29 @@
         "axis": "pitch",
         "calibration": {
           "leftJointCenter": {
-            "x": -20,
+            "x": 25.5,
             "y": 0,
-            "z": 215
+            "z": 147
           },
           "rightJointCenter": {
-            "x": -20,
+            "x": 25.5,
             "y": 0,
-            "z": 152
+            "z": 210
           },
           "leftPlanarEndpoint": {
-            "x": -20,
-            "y": 15.29,
-            "z": 219.7
+            "x": 25.5,
+            "y": -18.7,
+            "z": 141.46
           },
           "rightPlanarEndpoint": {
-            "x": -20,
-            "y": -15.29,
-            "z": 156.71
+            "x": 25.5,
+            "y": 18.55,
+            "z": 203.97
           },
           "rollCenter": {
             "x": 0,
             "y": 0,
-            "z": -15
+            "z": 0
           },
           "pitchCenter": {
             "x": 0,
@@ -138,14 +130,14 @@
             "z": 0
           },
           "leftSpatialEndpoint": {
-            "x": -19.45,
-            "y": 13.5,
-            "z": 4.67
+            "x": 22,
+            "y": -18.5,
+            "z": -12
           },
           "rightSpatialEndpoint": {
-            "x": -19.45,
-            "y": -13.5,
-            "z": 4.67
+            "x": 22,
+            "y": 18.5,
+            "z": -12
           },
           "rotateDirection": {
             "x": 1,
@@ -155,43 +147,39 @@
           "useRotateDirection": true,
           "rotationOrder": "PitchThenRoll",
           "bearingPitchOffsetDeg": 0,
-          "bearingYawOffsetDeg": 0
+          "bearingYawOffsetDeg": -90
         },
         "motorLimit1": {
-          "min": -0.9240296658833579,
-          "max": 1.5194312869087034
+          "min": -1.5097495081668213,
+          "max": 0.9337114446252399
         },
         "motorLimit2": {
-          "min": -1.520199231779581,
-          "max": 0.9232634663417323
+          "min": -0.9074376306888197,
+          "max": 1.5360233221032416
         },
         "motorParams1": {
-          "canfd": true,
-          "adapterId": "enx-replace-me-0",
-          "adapterType": "plugin-replace-me-0",
-          "busId": 0,
-          "motorId": 5,
-          "initParam": {
-            "model": "EC_A5020_P2"
-          }
-        },
-        "motorParams2": {
-          "canfd": true,
-          "adapterId": "enx-replace-me-0",
-          "adapterType": "plugin-replace-me-0",
+          "adapterId": 0,
           "busId": 0,
           "motorId": 6,
           "initParam": {
             "model": "EC_A5020_P2"
           }
         },
+        "motorParams2": {
+          "adapterId": 0,
+          "busId": 0,
+          "motorId": 5,
+          "initParam": {
+            "model": "EC_A5020_P2"
+          }
+        },
         "reverse": false,
         "limit": {
-          "min": -0.8726646,
-          "max": 0.5235988
+          "min": -0.8726646259971648,
+          "max": 0.5235987755982988
         },
-        "maxSpd": 27.25,
-        "maxTor": 80
+        "maxSpd": 10.97101937,
+        "maxTor": 140.7
       }
     },
     {
@@ -201,29 +189,29 @@
         "axis": "roll",
         "calibration": {
           "leftJointCenter": {
-            "x": -20,
+            "x": 25.5,
             "y": 0,
-            "z": 215
+            "z": 147
           },
           "rightJointCenter": {
-            "x": -20,
+            "x": 25.5,
             "y": 0,
-            "z": 152
+            "z": 210
           },
           "leftPlanarEndpoint": {
-            "x": -20,
-            "y": 15.29,
-            "z": 219.7
+            "x": 25.5,
+            "y": -18.7,
+            "z": 141.46
           },
           "rightPlanarEndpoint": {
-            "x": -20,
-            "y": -15.29,
-            "z": 156.71
+            "x": 25.5,
+            "y": 18.55,
+            "z": 203.97
           },
           "rollCenter": {
             "x": 0,
             "y": 0,
-            "z": -15
+            "z": 0
           },
           "pitchCenter": {
             "x": 0,
@@ -231,14 +219,14 @@
             "z": 0
           },
           "leftSpatialEndpoint": {
-            "x": -19.45,
-            "y": 13.5,
-            "z": 4.67
+            "x": 22,
+            "y": -18.5,
+            "z": -12
           },
           "rightSpatialEndpoint": {
-            "x": -19.45,
-            "y": -13.5,
-            "z": 4.67
+            "x": 22,
+            "y": 18.5,
+            "z": -12
           },
           "rotateDirection": {
             "x": 1,
@@ -248,43 +236,39 @@
           "useRotateDirection": true,
           "rotationOrder": "PitchThenRoll",
           "bearingPitchOffsetDeg": 0,
-          "bearingYawOffsetDeg": 0
+          "bearingYawOffsetDeg": -90
         },
         "motorLimit1": {
-          "min": -0.9240296658833579,
-          "max": 1.5194312869087034
+          "min": -1.5097495081668213,
+          "max": 0.9337114446252399
         },
         "motorLimit2": {
-          "min": -1.520199231779581,
-          "max": 0.9232634663417323
+          "min": -0.9074376306888197,
+          "max": 1.5360233221032416
         },
         "motorParams1": {
-          "canfd": true,
-          "adapterId": "enx-replace-me-0",
-          "adapterType": "plugin-replace-me-0",
-          "busId": 0,
-          "motorId": 5,
-          "initParam": {
-            "model": "EC_A5020_P2"
-          }
-        },
-        "motorParams2": {
-          "canfd": true,
-          "adapterId": "enx-replace-me-0",
-          "adapterType": "plugin-replace-me-0",
+          "adapterId": 0,
           "busId": 0,
           "motorId": 6,
           "initParam": {
             "model": "EC_A5020_P2"
           }
         },
-        "reverse": true,
-        "limit": {
-          "min": -0.2617994,
-          "max": 0.2617994
+        "motorParams2": {
+          "adapterId": 0,
+          "busId": 0,
+          "motorId": 5,
+          "initParam": {
+            "model": "EC_A5020_P2"
+          }
         },
-        "maxSpd": 57.37,
-        "maxTor": 38
+        "reverse": false,
+        "limit": {
+          "min": -0.2617993877991494,
+          "max": 0.2617993877991494
+        },
+        "maxSpd": 11.3424022,
+        "maxTor": 102.606
       }
     },
     {
@@ -293,9 +277,7 @@
       "config": {
         "reverse": true,
         "motorParams": {
-          "canfd": true,
-          "adapterId": "enx-replace-me-0",
-          "adapterType": "plugin-replace-me-0",
+          "adapterId": 0,
           "busId": 1,
           "motorId": 7,
           "initParam": {
@@ -303,11 +285,11 @@
           }
         },
         "limit": {
-          "min": -2.7925268,
-          "max": 2.7925268
+          "min": -2.8797932657906435,
+          "max": 2.8797932657906435
         },
-        "maxSpd": 27.75,
-        "maxTor": 150
+        "maxSpd": 27.64601535,
+        "maxTor": 160
       }
     },
     {
@@ -316,9 +298,7 @@
       "config": {
         "reverse": false,
         "motorParams": {
-          "canfd": true,
-          "adapterId": "enx-replace-me-0",
-          "adapterType": "plugin-replace-me-0",
+          "adapterId": 0,
           "busId": 1,
           "motorId": 8,
           "initParam": {
@@ -326,11 +306,11 @@
           }
         },
         "limit": {
-          "min": -2.9670597,
-          "max": 0.5235988
+          "min": -2.9670597283903604,
+          "max": 0.5235987755982988
         },
-        "maxSpd": 27.75,
-        "maxTor": 150
+        "maxSpd": 27.64601535,
+        "maxTor": 160
       }
     },
     {
@@ -339,9 +319,7 @@
       "config": {
         "reverse": true,
         "motorParams": {
-          "canfd": true,
-          "adapterId": "enx-replace-me-0",
-          "adapterType": "plugin-replace-me-0",
+          "adapterId": 0,
           "busId": 1,
           "motorId": 9,
           "initParam": {
@@ -349,11 +327,11 @@
           }
         },
         "limit": {
-          "min": -2.7925268,
-          "max": 2.7925268
+          "min": -2.8797932657906435,
+          "max": 2.8797932657906435
         },
-        "maxSpd": 27.75,
-        "maxTor": 150
+        "maxSpd": 27.64601535,
+        "maxTor": 160
       }
     },
     {
@@ -362,9 +340,7 @@
       "config": {
         "reverse": true,
         "motorParams": {
-          "canfd": true,
-          "adapterId": "enx-replace-me-0",
-          "adapterType": "plugin-replace-me-0",
+          "adapterId": 0,
           "busId": 1,
           "motorId": 10,
           "initParam": {
@@ -372,11 +348,11 @@
           }
         },
         "limit": {
-          "min": -0.0872665,
-          "max": 2.6179939
+          "min": -0.08726646259971647,
+          "max": 2.6179938779914944
         },
-        "maxSpd": 27.75,
-        "maxTor": 150
+        "maxSpd": 27.64601535,
+        "maxTor": 160
       }
     },
     {
@@ -386,29 +362,29 @@
         "axis": "pitch",
         "calibration": {
           "leftJointCenter": {
-            "x": -20,
+            "x": 25.5,
             "y": 0,
-            "z": 215
+            "z": 147
           },
           "rightJointCenter": {
-            "x": -20,
+            "x": 25.5,
             "y": 0,
-            "z": 152
+            "z": 210
           },
           "leftPlanarEndpoint": {
-            "x": -20,
-            "y": -15.29,
-            "z": 219.7
+            "x": 25.5,
+            "y": 18.7,
+            "z": 141.46
           },
           "rightPlanarEndpoint": {
-            "x": -20,
-            "y": 15.29,
-            "z": 156.71
+            "x": 25.5,
+            "y": -18.55,
+            "z": 203.97
           },
           "rollCenter": {
             "x": 0,
             "y": 0,
-            "z": -15
+            "z": 0
           },
           "pitchCenter": {
             "x": 0,
@@ -416,14 +392,14 @@
             "z": 0
           },
           "leftSpatialEndpoint": {
-            "x": -19.45,
-            "y": -13.5,
-            "z": 4.67
+            "x": 22,
+            "y": 18.5,
+            "z": -12
           },
           "rightSpatialEndpoint": {
-            "x": -19.45,
-            "y": 13.5,
-            "z": 4.67
+            "x": 22,
+            "y": -18.5,
+            "z": -12
           },
           "rotateDirection": {
             "x": 1,
@@ -433,43 +409,39 @@
           "useRotateDirection": true,
           "rotationOrder": "PitchThenRoll",
           "bearingPitchOffsetDeg": 0,
-          "bearingYawOffsetDeg": 0
+          "bearingYawOffsetDeg": 90
         },
         "motorLimit1": {
-          "min": -1.5194312869087034,
-          "max": 0.9240296658833579
+          "min": -0.9337114446252399,
+          "max": 1.5097495081668213
         },
         "motorLimit2": {
-          "min": -0.9232617210124804,
-          "max": 1.520197486450329
+          "min": -1.5360233221032416,
+          "max": 0.9074376306888197
         },
         "motorParams1": {
-          "canfd": true,
-          "adapterId": "enx-replace-me-0",
-          "adapterType": "plugin-replace-me-0",
-          "busId": 1,
-          "motorId": 11,
-          "initParam": {
-            "model": "EC_A5020_P2"
-          }
-        },
-        "motorParams2": {
-          "canfd": true,
-          "adapterId": "enx-replace-me-0",
-          "adapterType": "plugin-replace-me-0",
+          "adapterId": 0,
           "busId": 1,
           "motorId": 12,
           "initParam": {
             "model": "EC_A5020_P2"
           }
         },
+        "motorParams2": {
+          "adapterId": 0,
+          "busId": 1,
+          "motorId": 11,
+          "initParam": {
+            "model": "EC_A5020_P2"
+          }
+        },
         "reverse": true,
         "limit": {
-          "min": -0.8726646,
-          "max": 0.5235988
+          "min": -0.8726646259971648,
+          "max": 0.5235987755982988
         },
-        "maxSpd": 27.25,
-        "maxTor": 80
+        "maxSpd": 10.97101937,
+        "maxTor": 140.7
       }
     },
     {
@@ -479,29 +451,29 @@
         "axis": "roll",
         "calibration": {
           "leftJointCenter": {
-            "x": -20,
+            "x": 25.5,
             "y": 0,
-            "z": 215
+            "z": 147
           },
           "rightJointCenter": {
-            "x": -20,
+            "x": 25.5,
             "y": 0,
-            "z": 152
+            "z": 210
           },
           "leftPlanarEndpoint": {
-            "x": -20,
-            "y": -15.29,
-            "z": 219.7
+            "x": 25.5,
+            "y": 18.7,
+            "z": 141.46
           },
           "rightPlanarEndpoint": {
-            "x": -20,
-            "y": 15.29,
-            "z": 156.71
+            "x": 25.5,
+            "y": -18.55,
+            "z": 203.97
           },
           "rollCenter": {
             "x": 0,
             "y": 0,
-            "z": -15
+            "z": 0
           },
           "pitchCenter": {
             "x": 0,
@@ -509,14 +481,14 @@
             "z": 0
           },
           "leftSpatialEndpoint": {
-            "x": -19.45,
-            "y": -13.5,
-            "z": 4.67
+            "x": 22,
+            "y": 18.5,
+            "z": -12
           },
           "rightSpatialEndpoint": {
-            "x": -19.45,
-            "y": 13.5,
-            "z": 4.67
+            "x": 22,
+            "y": -18.5,
+            "z": -12
           },
           "rotateDirection": {
             "x": 1,
@@ -526,43 +498,39 @@
           "useRotateDirection": true,
           "rotationOrder": "PitchThenRoll",
           "bearingPitchOffsetDeg": 0,
-          "bearingYawOffsetDeg": 0
+          "bearingYawOffsetDeg": 90
         },
         "motorLimit1": {
-          "min": -1.5194312869087034,
-          "max": 0.9240296658833579
+          "min": -0.9337114446252399,
+          "max": 1.5097495081668213
         },
         "motorLimit2": {
-          "min": -0.9232617210124804,
-          "max": 1.520197486450329
+          "min": -1.5360233221032416,
+          "max": 0.9074376306888197
         },
         "motorParams1": {
-          "canfd": true,
-          "adapterId": "enx-replace-me-0",
-          "adapterType": "plugin-replace-me-0",
-          "busId": 1,
-          "motorId": 11,
-          "initParam": {
-            "model": "EC_A5020_P2"
-          }
-        },
-        "motorParams2": {
-          "canfd": true,
-          "adapterId": "enx-replace-me-0",
-          "adapterType": "plugin-replace-me-0",
+          "adapterId": 0,
           "busId": 1,
           "motorId": 12,
           "initParam": {
             "model": "EC_A5020_P2"
           }
         },
-        "reverse": true,
-        "limit": {
-          "min": -0.2617994,
-          "max": 0.2617994
+        "motorParams2": {
+          "adapterId": 0,
+          "busId": 1,
+          "motorId": 11,
+          "initParam": {
+            "model": "EC_A5020_P2"
+          }
         },
-        "maxSpd": 57.37,
-        "maxTor": 38
+        "reverse": false,
+        "limit": {
+          "min": -0.2617993877991494,
+          "max": 0.2617993877991494
+        },
+        "maxSpd": 11.3424022,
+        "maxTor": 102.606
       }
     },
     {
@@ -571,21 +539,19 @@
       "config": {
         "reverse": false,
         "motorParams": {
-          "canfd": true,
-          "adapterId": "enx-replace-me-0",
-          "adapterType": "plugin-replace-me-0",
-          "busId": 2,
+          "adapterId": 0,
+          "busId": 1,
           "motorId": 13,
           "initParam": {
             "model": "EC_A7220_P2"
           }
         },
         "limit": {
-          "min": -2.0071286,
-          "max": 3.577925
+          "min": -3.6651914291880923,
+          "max": 2.0943951023931953
         },
-        "maxSpd": 27.75,
-        "maxTor": 150
+        "maxSpd": 27.22713633,
+        "maxTor": 140
       }
     },
     {
@@ -606,13 +572,13 @@
           },
           "leftPlanarEndpoint": {
             "x": -26,
-            "y": 11.06147952,
-            "z": 41.78324803
+            "y": 7.81,
+            "z": 41.78
           },
           "rightPlanarEndpoint": {
             "x": -26,
-            "y": -11.06147952,
-            "z": 41.78324803
+            "y": -7.81,
+            "z": 41.78
           },
           "rollCenter": {
             "x": 0,
@@ -645,40 +611,36 @@
           "bearingYawOffsetDeg": 0
         },
         "motorLimit1": {
-          "min": -1.2217304763960306,
-          "max": 1.2217304763960306
+          "min": -1.158556102847542,
+          "max": 1.2849048499445193
         },
         "motorLimit2": {
-          "min": -1.2217304763960306,
-          "max": 1.2217304763960306
+          "min": -1.2849048499445193,
+          "max": 1.158556102847542
         },
         "motorParams1": {
-          "canfd": true,
-          "adapterId": "enx-replace-me-0",
-          "adapterType": "plugin-replace-me-0",
+          "adapterId": 0,
           "busId": 2,
           "motorId": 14,
           "initParam": {
-            "model": "EC_A4315_P2"
+            "model": "EC_A4315_P2_72V"
           }
         },
         "motorParams2": {
-          "canfd": true,
-          "adapterId": "enx-replace-me-0",
-          "adapterType": "plugin-replace-me-0",
+          "adapterId": 0,
           "busId": 2,
           "motorId": 15,
           "initParam": {
-            "model": "EC_A4315_P2"
+            "model": "EC_A4315_P2_72V"
           }
         },
-        "reverse": false,
+        "reverse": true,
         "limit": {
-          "min": -0.5235988,
-          "max": 0.5235988
+          "min": -0.5235987755982988,
+          "max": 0.5235987755982988
         },
-        "maxSpd": 12.22,
-        "maxTor": 140
+        "maxSpd": 3.729290604,
+        "maxTor": 137.19
       }
     },
     {
@@ -699,13 +661,13 @@
           },
           "leftPlanarEndpoint": {
             "x": -26,
-            "y": 11.06147952,
-            "z": 41.78324803
+            "y": 7.81,
+            "z": 41.78
           },
           "rightPlanarEndpoint": {
             "x": -26,
-            "y": -11.06147952,
-            "z": 41.78324803
+            "y": -7.81,
+            "z": 41.78
           },
           "rollCenter": {
             "x": 0,
@@ -738,40 +700,36 @@
           "bearingYawOffsetDeg": 0
         },
         "motorLimit1": {
-          "min": -1.2217304763960306,
-          "max": 1.2217304763960306
+          "min": -1.158556102847542,
+          "max": 1.2849048499445193
         },
         "motorLimit2": {
-          "min": -1.2217304763960306,
-          "max": 1.2217304763960306
+          "min": -1.2849048499445193,
+          "max": 1.158556102847542
         },
         "motorParams1": {
-          "canfd": true,
-          "adapterId": "enx-replace-me-0",
-          "adapterType": "plugin-replace-me-0",
+          "adapterId": 0,
           "busId": 2,
           "motorId": 14,
           "initParam": {
-            "model": "EC_A4315_P2"
+            "model": "EC_A4315_P2_72V"
           }
         },
         "motorParams2": {
-          "canfd": true,
-          "adapterId": "enx-replace-me-0",
-          "adapterType": "plugin-replace-me-0",
+          "adapterId": 0,
           "busId": 2,
           "motorId": 15,
           "initParam": {
-            "model": "EC_A4315_P2"
+            "model": "EC_A4315_P2_72V"
           }
         },
         "reverse": false,
         "limit": {
-          "min": -0.5235988,
-          "max": 0.5235988
+          "min": -0.5235987755982988,
+          "max": 0.5235987755982988
         },
-        "maxSpd": 15.21,
-        "maxTor": 112.5
+        "maxSpd": 3.146999037,
+        "maxTor": 175.35
       }
     },
     {
@@ -780,9 +738,7 @@
       "config": {
         "reverse": false,
         "motorParams": {
-          "canfd": true,
-          "adapterId": "enx-replace-me-0",
-          "adapterType": "plugin-replace-me-0",
+          "adapterId": 0,
           "busId": 3,
           "motorId": 16,
           "initParam": {
@@ -790,11 +746,11 @@
           }
         },
         "limit": {
-          "min": -3.577925,
-          "max": 2.0071286
+          "min": -2.8797932657906435,
+          "max": 2.8797932657906435
         },
-        "maxSpd": 36.34,
-        "maxTor": 30
+        "maxSpd": 37.59439209,
+        "maxTor": 42
       }
     },
     {
@@ -803,9 +759,7 @@
       "config": {
         "reverse": false,
         "motorParams": {
-          "canfd": true,
-          "adapterId": "enx-replace-me-0",
-          "adapterType": "plugin-replace-me-0",
+          "adapterId": 0,
           "busId": 3,
           "motorId": 17,
           "initParam": {
@@ -813,11 +767,11 @@
           }
         },
         "limit": {
-          "min": -0.1745329,
-          "max": 3.577925
+          "min": -0.17453292519943295,
+          "max": 3.141592653589793
         },
-        "maxSpd": 36.34,
-        "maxTor": 30
+        "maxSpd": 37.59439209,
+        "maxTor": 42
       }
     },
     {
@@ -826,9 +780,7 @@
       "config": {
         "reverse": true,
         "motorParams": {
-          "canfd": true,
-          "adapterId": "enx-replace-me-0",
-          "adapterType": "plugin-replace-me-0",
+          "adapterId": 0,
           "busId": 3,
           "motorId": 18,
           "initParam": {
@@ -836,11 +788,11 @@
           }
         },
         "limit": {
-          "min": -2.7925268,
-          "max": 2.7925268
+          "min": -2.8797932657906435,
+          "max": 2.8797932657906435
         },
-        "maxSpd": 36.34,
-        "maxTor": 30
+        "maxSpd": 37.59439209,
+        "maxTor": 42
       }
     },
     {
@@ -849,9 +801,7 @@
       "config": {
         "reverse": false,
         "motorParams": {
-          "canfd": true,
-          "adapterId": "enx-replace-me-0",
-          "adapterType": "plugin-replace-me-0",
+          "adapterId": 0,
           "busId": 3,
           "motorId": 19,
           "initParam": {
@@ -859,11 +809,11 @@
           }
         },
         "limit": {
-          "min": -0.6108652,
-          "max": 2.0943951
+          "min": -0.6108652381980153,
+          "max": 2.705260340591211
         },
-        "maxSpd": 36.34,
-        "maxTor": 30
+        "maxSpd": 37.59439209,
+        "maxTor": 42
       }
     },
     {
@@ -872,9 +822,7 @@
       "config": {
         "reverse": false,
         "motorParams": {
-          "canfd": true,
-          "adapterId": "enx-replace-me-0",
-          "adapterType": "plugin-replace-me-0",
+          "adapterId": 0,
           "busId": 3,
           "motorId": 20,
           "initParam": {
@@ -882,11 +830,53 @@
           }
         },
         "limit": {
-          "min": -2.7925268,
-          "max": 2.7925268
+          "min": -2.8797932657906435,
+          "max": 2.8797932657906435
         },
-        "maxSpd": 36.34,
-        "maxTor": 30.0
+        "maxSpd": 37.59439209,
+        "maxTor": 42
+      }
+    },
+    {
+      "name": "left_wrist_pitch_joint",
+      "type": "RJoint",
+      "config": {
+        "reverse": false,
+        "motorParams": {
+          "adapterId": 0,
+          "busId": 3,
+          "motorId": 21,
+          "initParam": {
+            "model": "EC_A2806_P2"
+          }
+        },
+        "limit": {
+          "min": -0.2617993877991494,
+          "max": 0.7853981633974483
+        },
+        "maxSpd": 23.03834613,
+        "maxTor": 12
+      }
+    },
+    {
+      "name": "left_wrist_yaw_joint",
+      "type": "RJoint",
+      "config": {
+        "reverse": true,
+        "motorParams": {
+          "adapterId": 0,
+          "busId": 3,
+          "motorId": 22,
+          "initParam": {
+            "model": "EC_A2806_P2"
+          }
+        },
+        "limit": {
+          "min": -1.5707963267948966,
+          "max": 1.5707963267948966
+        },
+        "maxSpd": 23.03834613,
+        "maxTor": 12
       }
     },
     {
@@ -895,21 +885,19 @@
       "config": {
         "reverse": true,
         "motorParams": {
-          "canfd": true,
-          "adapterId": "enx-replace-me-0",
-          "adapterType": "plugin-replace-me-0",
+          "adapterId": 0,
           "busId": 4,
-          "motorId": 21,
+          "motorId": 23,
           "initParam": {
             "model": "EC_A5020_P2"
           }
         },
         "limit": {
-          "min": -3.577925,
-          "max": 2.0071286
+          "min": -2.8797932657906435,
+          "max": 2.8797932657906435
         },
-        "maxSpd": 36.34,
-        "maxTor": 30
+        "maxSpd": 37.59439209,
+        "maxTor": 42
       }
     },
     {
@@ -918,21 +906,19 @@
       "config": {
         "reverse": false,
         "motorParams": {
-          "canfd": true,
-          "adapterId": "enx-replace-me-0",
-          "adapterType": "plugin-replace-me-0",
+          "adapterId": 0,
           "busId": 4,
-          "motorId": 22,
+          "motorId": 24,
           "initParam": {
             "model": "EC_A5020_P2"
           }
         },
         "limit": {
-          "min": -3.577925,
-          "max": 0.1745329
+          "min": -3.141592653589793,
+          "max": 0.17453292519943295
         },
-        "maxSpd": 36.34,
-        "maxTor": 30
+        "maxSpd": 37.59439209,
+        "maxTor": 42
       }
     },
     {
@@ -941,21 +927,19 @@
       "config": {
         "reverse": true,
         "motorParams": {
-          "canfd": true,
-          "adapterId": "enx-replace-me-0",
-          "adapterType": "plugin-replace-me-0",
+          "adapterId": 0,
           "busId": 4,
-          "motorId": 23,
+          "motorId": 25,
           "initParam": {
             "model": "EC_A5020_P2"
           }
         },
         "limit": {
-          "min": -2.7925268,
-          "max": 2.7925268
+          "min": -2.8797932657906435,
+          "max": 2.8797932657906435
         },
-        "maxSpd": 36.34,
-        "maxTor": 30
+        "maxSpd": 37.59439209,
+        "maxTor": 42
       }
     },
     {
@@ -964,21 +948,19 @@
       "config": {
         "reverse": true,
         "motorParams": {
-          "canfd": true,
-          "adapterId": "enx-replace-me-0",
-          "adapterType": "plugin-replace-me-0",
+          "adapterId": 0,
           "busId": 4,
-          "motorId": 24,
+          "motorId": 26,
           "initParam": {
             "model": "EC_A5020_P2"
           }
         },
         "limit": {
-          "min": -0.6108652,
-          "max": 2.0943951
+          "min": -0.6108652381980153,
+          "max": 2.705260340591211
         },
-        "maxSpd": 36.34,
-        "maxTor": 30
+        "maxSpd": 37.59439209,
+        "maxTor": 42
       }
     },
     {
@@ -987,21 +969,61 @@
       "config": {
         "reverse": false,
         "motorParams": {
-          "canfd": true,
-          "adapterId": "enx-replace-me-0",
-          "adapterType": "plugin-replace-me-0",
+          "adapterId": 0,
           "busId": 4,
-          "motorId": 25,
+          "motorId": 27,
           "initParam": {
             "model": "EC_A5020_P2"
           }
         },
         "limit": {
-          "min": -2.7925268,
-          "max": 2.7925268
+          "min": -2.8797932657906435,
+          "max": 2.8797932657906435
         },
-        "maxSpd": 36.34,
-        "maxTor": 30.0
+        "maxSpd": 37.59439209,
+        "maxTor": 42
+      }
+    },
+    {
+      "name": "right_wrist_pitch_joint",
+      "type": "RJoint",
+      "config": {
+        "reverse": true,
+        "motorParams": {
+          "adapterId": 0,
+          "busId": 4,
+          "motorId": 28,
+          "initParam": {
+            "model": "EC_A2806_P2"
+          }
+        },
+        "limit": {
+          "min": -0.2617993877991494,
+          "max": 0.7853981633974483
+        },
+        "maxSpd": 23.03834613,
+        "maxTor": 12
+      }
+    },
+    {
+      "name": "right_wrist_yaw_joint",
+      "type": "RJoint",
+      "config": {
+        "reverse": false,
+        "motorParams": {
+          "adapterId": 0,
+          "busId": 4,
+          "motorId": 29,
+          "initParam": {
+            "model": "EC_A2806_P2"
+          }
+        },
+        "limit": {
+          "min": -1.5707963267948966,
+          "max": 1.5707963267948966
+        },
+        "maxSpd": 23.03834613,
+        "maxTor": 12
       }
     }
   ]

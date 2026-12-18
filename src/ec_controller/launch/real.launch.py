@@ -23,6 +23,10 @@ ROBOTS = {
 }
 ROBOT_ALIASES = {"hunter130s_29dof": "hunter130s"}
 DEFAULT_ROBOT = "hunter130_25dof"
+DEFAULT_HARDWARE = {
+    "hunter130_25dof": "hunter130_hdv3.json",
+    "hunter130s": "hunter130s.json",
+}
 
 
 class RosParameterDumper(yaml.SafeDumper):
@@ -133,8 +137,8 @@ def launch_setup(context):
               if arg("training_assets") else description_dir / "robots")
     if arg("hardware"):
         hardware = Path(arg("hardware")).expanduser().resolve(strict=True)
-    elif robot == DEFAULT_ROBOT:
-        hardware = description_dir / "config/control_v3.json"
+    elif robot in DEFAULT_HARDWARE:
+        hardware = description_dir / "config" / DEFAULT_HARDWARE[robot]
     else:
         raise ValueError(f"{robot} requires its real motor mapping via hardware:=...")
     configured_log_dir = arg("log_dir")
@@ -256,7 +260,7 @@ def generate_launch_description():
         ),
         DeclareLaunchArgument("namespace", default_value="", description="ROS namespace for this robot"),
         DeclareLaunchArgument("training_assets", default_value="", description="Override the bundled training robot assets"),
-        DeclareLaunchArgument("hardware", default_value="", description="Calibrated hardware control.json"),
+        DeclareLaunchArgument("hardware", default_value="", description="Path to the calibrated hardware JSON file"),
         DeclareLaunchArgument("interface", default_value="enp86s0", description="Joint EtherCAT interface"),
         DeclareLaunchArgument("imu_interface", default_value="", description="IMU EtherCAT interface (defaults to interface)"),
         DeclareLaunchArgument("log_dir", default_value="", description="Hardware and controller log directory (defaults to ~/log/hunter130)"),
