@@ -56,7 +56,7 @@
       "name": "left_hip_yaw_joint",
       "type": "RJoint",
       "config": {
-        "reverse": true,
+        "reverse": false,
         "motorParams": {
           "adapterId": 0,
           "busId": 0,
@@ -318,7 +318,7 @@
       "name": "right_hip_yaw_joint",
       "type": "RJoint",
       "config": {
-        "reverse": true,
+        "reverse": false,
         "motorParams": {
           "adapterId": 0,
           "busId": 1,
@@ -538,7 +538,7 @@
       "name": "waist_yaw_joint",
       "type": "RJoint",
       "config": {
-        "reverse": false,
+        "reverse": true,
         "motorParams": {
           "adapterId": 0,
           "busId": 1,
@@ -573,13 +573,13 @@
           },
           "leftPlanarEndpoint": {
             "x": -26,
-            "y": 7.81,
-            "z": 41.78
+            "y": 11.06147952,
+            "z": 41.78324803
           },
           "rightPlanarEndpoint": {
             "x": -26,
-            "y": -7.81,
-            "z": 41.78
+            "y": -11.06147952,
+            "z": 41.78324803
           },
           "rollCenter": {
             "x": 0,
@@ -612,12 +612,12 @@
           "bearingYawOffsetDeg": 0
         },
         "motorLimit1": {
-          "min": -1.158556102847542,
-          "max": 1.2849048499445193
+          "min": -1.2217304763960306,
+          "max": 1.2217304763960306
         },
         "motorLimit2": {
-          "min": -1.2849048499445193,
-          "max": 1.158556102847542
+          "min": -1.2217304763960306,
+          "max": 1.2217304763960306
         },
         "motorParams1": {
           "adapterId": 0,
@@ -635,7 +635,7 @@
             "model": "EC_A4315_P2_72V"
           }
         },
-        "reverse": true,
+        "reverse": false,
         "limit": {
           "min": -0.5235987755982988,
           "max": 0.5235987755982988
@@ -662,13 +662,13 @@
           },
           "leftPlanarEndpoint": {
             "x": -26,
-            "y": 7.81,
-            "z": 41.78
+            "y": 11.06147952,
+            "z": 41.78324803
           },
           "rightPlanarEndpoint": {
             "x": -26,
-            "y": -7.81,
-            "z": 41.78
+            "y": -11.06147952,
+            "z": 41.78324803
           },
           "rollCenter": {
             "x": 0,
@@ -701,12 +701,12 @@
           "bearingYawOffsetDeg": 0
         },
         "motorLimit1": {
-          "min": -1.158556102847542,
-          "max": 1.2849048499445193
+          "min": -1.2217304763960306,
+          "max": 1.2217304763960306
         },
         "motorLimit2": {
-          "min": -1.2849048499445193,
-          "max": 1.158556102847542
+          "min": -1.2217304763960306,
+          "max": 1.2217304763960306
         },
         "motorParams1": {
           "adapterId": 0,
@@ -779,7 +779,7 @@
       "name": "left_shoulder_yaw_joint",
       "type": "RJoint",
       "config": {
-        "reverse": true,
+        "reverse": false,
         "motorParams": {
           "adapterId": 0,
           "busId": 3,
@@ -863,7 +863,7 @@
       "name": "left_wrist_yaw_joint",
       "type": "RJoint",
       "config": {
-        "reverse": true,
+        "reverse": false,
         "motorParams": {
           "adapterId": 0,
           "busId": 3,
@@ -926,7 +926,7 @@
       "name": "right_shoulder_yaw_joint",
       "type": "RJoint",
       "config": {
-        "reverse": true,
+        "reverse": false,
         "motorParams": {
           "adapterId": 0,
           "busId": 4,
@@ -1010,7 +1010,7 @@
       "name": "right_wrist_yaw_joint",
       "type": "RJoint",
       "config": {
-        "reverse": false,
+        "reverse": true,
         "motorParams": {
           "adapterId": 0,
           "busId": 4,
