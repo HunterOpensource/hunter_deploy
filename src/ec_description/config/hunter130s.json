@@ -56,7 +56,7 @@
       "name": "left_hip_yaw_joint",
       "type": "RJoint",
       "config": {
-        "reverse": false,
+        "reverse": true,
         "motorParams": {
           "adapterId": 0,
           "busId": 0,
@@ -318,7 +318,7 @@
       "name": "right_hip_yaw_joint",
       "type": "RJoint",
       "config": {
-        "reverse": false,
+        "reverse": true,
         "motorParams": {
           "adapterId": 0,
           "busId": 1,
@@ -538,7 +538,7 @@
       "name": "waist_yaw_joint",
       "type": "RJoint",
       "config": {
-        "reverse": true,
+        "reverse": false,
         "motorParams": {
           "adapterId": 0,
           "busId": 1,
@@ -779,7 +779,7 @@
       "name": "left_shoulder_yaw_joint",
       "type": "RJoint",
       "config": {
-        "reverse": false,
+        "reverse": true,
         "motorParams": {
           "adapterId": 0,
           "busId": 3,
@@ -863,7 +863,7 @@
       "name": "left_wrist_yaw_joint",
       "type": "RJoint",
       "config": {
-        "reverse": false,
+        "reverse": true,
         "motorParams": {
           "adapterId": 0,
           "busId": 3,
@@ -926,7 +926,7 @@
       "name": "right_shoulder_yaw_joint",
       "type": "RJoint",
       "config": {
-        "reverse": false,
+        "reverse": true,
         "motorParams": {
           "adapterId": 0,
           "busId": 4,
@@ -1010,7 +1010,7 @@
       "name": "right_wrist_yaw_joint",
       "type": "RJoint",
       "config": {
-        "reverse": true,
+        "reverse": false,
         "motorParams": {
           "adapterId": 0,
           "busId": 4,
